@@ -17,6 +17,19 @@ export default function JobsBoard({ apiBaseUrl }) {
   const [source, setSource] = useState('');
   const [min, setMin] = useState(0.45);
   const [bySelection, setBySelection] = useState(true); // only the roles chosen in Auto Hunter
+  const [copied, setCopied] = useState('');
+  // A ready bid text for a freelance project. It is only copied, you paste it into the bid box yourself.
+  const copyProposal = async (j) => {
+    try {
+      const r = await fetch(`${apiBaseUrl}/api/proposal`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: j.title, text: j.blurb, budget: j.budget }) });
+      const { text } = await r.json();
+      await navigator.clipboard.writeText(text);
+      setCopied(j.id);
+      setTimeout(() => setCopied(''), 2500);
+    } catch {
+      setCopied('');
+    }
+  };
   const [freelanceOnly, setFreelanceOnly] = useState(true); // focus: freelance and contract work
   const [tick, setTick] = useState(0); // bumped when the chosen roles change
 
@@ -151,6 +164,11 @@ export default function JobsBoard({ apiBaseUrl }) {
                 </div>
                 <div className="job-side">
                   <span className={`fit-badge ${j.fit >= 0.45 ? 'good' : 'low'}`}>{Math.round(j.fit * 100)}%</span>
+                  {j.freelance && (
+                    <button type="button" className="btn btn-secondary" onClick={() => copyProposal(j)}>
+                      {copied === j.id ? '✓ Copied' : '📋 Proposal'}
+                    </button>
+                  )}
                   <a className="btn btn-secondary" href={j.url} target="_blank" rel="noopener noreferrer">
                     Open ↗
                   </a>

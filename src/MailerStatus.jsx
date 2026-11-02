@@ -62,6 +62,48 @@ export default function MailerStatus({ apiBaseUrl }) {
           {data.settings.enabled === false && <div className="dry-banner">⏸ Auto-send is OFF on the server (AUTO_SEND_ENABLED=false), so nothing is queued. Set it to true in Render env.</div>}
           {data.settings.dryRun && <div className="dry-banner">🧪 Dry run is ON: mails are built and logged, nothing is really sent.</div>}
 
+          {data.bounce?.paused && (
+            <div className="dry-banner">
+              ⏸ Sending is paused: {data.bounce.bounced} of {data.bounce.contacted} mails of the last 3 days bounced ({Math.round(data.bounce.rate * 100)}%). It resumes when the rate is under {Math.round(data.bounce.limit * 100)}%.
+            </div>
+          )}
+
+          {data.today && (
+            <div className="status-recent">
+              <b>Last 24 hours</b>
+              <ul>
+                <li>
+                  <span>New leads: {data.today.newLeads}</span>
+                  <span className="sr-sub">{Object.entries(data.today.newBySource || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || 'none yet'}</span>
+                </li>
+                <li>
+                  <span>Sent today: {data.today.sent} · Skipped: {data.today.skipped} · Waiting: {data.today.waiting}</span>
+                  <span className="sr-sub">Replies in 24 h: {data.today.replied} · Replies total: {data.today.repliedTotal} · Bounced total: {data.today.bouncedTotal}</span>
+                </li>
+              </ul>
+            </div>
+          )}
+
+          {data.performance && Object.keys(data.performance.bySource).length > 0 && (
+            <div className="status-recent">
+              <b>Replies by source and pitch version</b>
+              <ul>
+                {Object.entries(data.performance.bySource).map(([k, v]) => (
+                  <li key={k}>
+                    <span>{k}</span>
+                    <span className="sr-sub">sent {v.sent} · replied {v.replied} · bounced {v.bounced}</span>
+                  </li>
+                ))}
+                {Object.entries(data.performance.byVariant).map(([k, v]) => (
+                  <li key={`v-${k}`}>
+                    <span>Pitch version {k}</span>
+                    <span className="sr-sub">sent {v.sent} · replied {v.replied} · bounced {v.bounced}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="status-grid">
             <div><b>{s.contacted}</b><span>Contacted</span></div>
             <div><b>{s.replied}</b><span>Replied</span></div>

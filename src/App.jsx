@@ -7,6 +7,7 @@ import JobsBoard from './JobsBoard.jsx';
 import SatyamSend from './SatyamSend.jsx';
 import MailerStatus from './MailerStatus.jsx';
 import MailList from './MailList.jsx';
+import ManualLeads from './ManualLeads.jsx';
 import LiveConsole from './LiveConsole.jsx';
 import SmtpSettings from './SmtpSettings.jsx';
 
@@ -1047,6 +1048,7 @@ Satyam Soni`
       <JobTargets apiBaseUrl={API_BASE_URL} />
       <MailerStatus apiBaseUrl={API_BASE_URL} />
       <MailList apiBaseUrl={API_BASE_URL} />
+      <ManualLeads apiBaseUrl={API_BASE_URL} />
       <JobsBoard apiBaseUrl={API_BASE_URL} />
 
       {/* Everything else: closed by default */}

@@ -83,6 +83,19 @@ export default function MailList({ apiBaseUrl }) {
     };
   }, [load]);
 
+  const undo = async (email) => {
+    setBusy(`u-${email}`);
+    try {
+      const r = await call('/api/mail/uncancel', { emails: [email] });
+      await load();
+      toast(r.restored ? 'ok' : 'err', r.restored ? 'Back in the waiting list.' : 'The saved post is gone, so it cannot be restored. It is queued again if a new post shows this address.');
+    } catch (e) {
+      toast('err', e.message);
+    } finally {
+      setBusy('');
+    }
+  };
+
   const act = async (label, path, body, confirmText) => {
     if (confirmText && !window.confirm(confirmText)) return;
     setBusy(label);
@@ -251,6 +264,13 @@ export default function MailList({ apiBaseUrl }) {
                   {h.status === 'failed' ? 'failed' : 'skipped'} {ago(h.at)}
                 </span>
               </div>
+              {h.reason === 'cancelled by you' && (
+                <div className="ml-actions">
+                  <button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={() => undo(h.email)}>
+                    ↩ Un-cancel
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
