@@ -57,6 +57,11 @@ export default function UserMailer({ apiBaseUrl }) {
       .catch(() => toast('error', 'Could not reach the server'));
   }, [apiBaseUrl]);
 
+  // tell the Auto Hunter (and through it the extension) that the user logged in or out
+  useEffect(() => {
+    window.dispatchEvent(new Event('um-token'));
+  }, [token]);
+
   useEffect(() => {
     if (!token) return undefined;
     let first = true;

@@ -1,6 +1,21 @@
 // Setup and usage guide shown on the site. Uses <details> so each topic opens and closes without any state.
 const TOPICS = [
   {
+    title: '📨 How do I send mails from my own Gmail? (User tab)',
+    body: (
+      <>
+        <p>Open the <b>User</b> tab. The <b>Send from my Gmail</b> card sends mails from your own address, with your own resume and text.</p>
+        <ol>
+          <li>Press <b>Connect my Gmail</b> and allow "send email" on the Google page. Your inbox is never read.</li>
+          <li>Upload your <b>resume</b> as a PDF (max 2 MB). Without it, mails go without an attachment.</li>
+          <li>Write your <b>subject</b> and <b>mail text</b>. <code>{'{{company}}'}</code> becomes the company name from the email domain. Press Save template.</li>
+          <li>Paste the recipient emails and press <b>Send to all</b>. Mails go one by one, 30-60 seconds apart, up to 30 a day.</li>
+        </ol>
+        <p>Addresses mailed in the last 7 days, invalid addresses and blocked companies are skipped. Use <b>Cancel</b> in the Waiting list to stop a mail. <b>Delete my data</b> removes your resume, text and Gmail access.</p>
+      </>
+    ),
+  },
+  {
     title: '🔑 What is the Access Key and where do I get it?',
     body: (
       <>

@@ -8,16 +8,42 @@ export default function JobTargets({ apiBaseUrl }) {
   const [selected, setSelected] = useState([]);
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'saving' | 'saved' | 'error'
 
+  // A visitor who connected their own Gmail (User tab) uses their own roles, their own queue and their own Gmail.
+  // The owner (who typed the Access Key) keeps the shared selection and the server hunt.
+  const readToken = () => {
+    try { return localStorage.getItem('um_token') || ''; } catch { return ''; }
+  };
+  const [userToken, setUserToken] = useState(readToken);
+  useEffect(() => {
+    const on = () => setUserToken(readToken());
+    window.addEventListener('um-token', on);
+    return () => window.removeEventListener('um-token', on);
+  }, []);
+  const [accessKey, setAccessKey] = useState(() => {
+    try {
+      return (localStorage.getItem('jobhunting_key') || '').trim();
+    } catch {
+      return '';
+    }
+  });
+  const userMode = Boolean(userToken) && !accessKey;
+  const userHeaders = { 'X-User-Token': userToken };
+
   useEffect(() => {
     fetch(`${apiBaseUrl}/api/job-categories`)
       .then((r) => r.json())
-      .then((data) => {
+      .then(async (data) => {
         setCategories(data.categories);
-        setSelected(data.selected);
+        if (userMode) {
+          const mine = await fetch(`${apiBaseUrl}/api/user/roles`, { headers: { 'X-User-Token': userToken } });
+          setSelected(mine.ok ? (await mine.json()).selected : []);
+        } else {
+          setSelected(data.selected);
+        }
         setStatus('ready');
       })
       .catch(() => setStatus('error'));
-  }, [apiBaseUrl]);
+  }, [apiBaseUrl, userMode, userToken]);
 
   const toggle = (key) => save(selected.includes(key) ? selected.filter((k) => k !== key) : [...selected, key]);
 
@@ -27,9 +53,9 @@ export default function JobTargets({ apiBaseUrl }) {
     const label = customText.trim();
     if (label.length < 2) return;
     try {
-      const res = await fetch(`${apiBaseUrl}/api/job-categories/custom`, {
+      const res = await fetch(`${apiBaseUrl}${userMode ? '/api/user/roles/custom' : '/api/job-categories/custom'}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(userMode ? userHeaders : {}) },
         body: JSON.stringify({ label }),
       });
       const data = await res.json();
@@ -60,9 +86,9 @@ export default function JobTargets({ apiBaseUrl }) {
     setSelected(next);
     setStatus('saving');
     try {
-      const res = await fetch(`${apiBaseUrl}/api/job-categories/selection`, {
+      const res = await fetch(`${apiBaseUrl}${userMode ? '/api/user/roles' : '/api/job-categories/selection'}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(userMode ? userHeaders : {}) },
         body: JSON.stringify({ selected: next }),
       });
       if (!res.ok) throw new Error();
@@ -75,13 +101,6 @@ export default function JobTargets({ apiBaseUrl }) {
 
   // Start hunt: the server collects leads from Hacker News "Who is hiring?" and queues the mails.
   // Needs the server's access key (same as AUTO_API_KEY), kept only in this browser.
-  const [accessKey, setAccessKey] = useState(() => {
-    try {
-      return (localStorage.getItem('jobhunting_key') || '').trim();
-    } catch {
-      return '';
-    }
-  });
   const [hunt, setHunt] = useState(null);
   const [huntError, setHuntError] = useState('');
 
@@ -173,6 +192,11 @@ export default function JobTargets({ apiBaseUrl }) {
   useEffect(() => {
     if (accessKey) window.postMessage({ src: 'jh-site', type: 'SET_KEY', key: accessKey.trim() }, window.location.origin);
   }, [accessKey, agent === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // hand the user's session token to the extension, so the emails it finds go to THIS user's queue
+  useEffect(() => {
+    window.postMessage({ src: 'jh-site', type: 'SET_USER_TOKEN', token: userToken }, window.location.origin);
+  }, [userToken, agent === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const agentCmd = (type) => window.postMessage({ src: 'jh-site', type }, window.location.origin);
 
@@ -301,6 +325,7 @@ export default function JobTargets({ apiBaseUrl }) {
         </div>
       )}
 
+      {!userMode && (
       <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
         <h3 style={{ margin: '0 0 4px', fontSize: '15px' }}>▶ Step 2: Start hunting</h3>
         <p style={{ opacity: 0.7, fontSize: '13px', margin: '0 0 10px' }}>
@@ -339,12 +364,14 @@ export default function JobTargets({ apiBaseUrl }) {
           {!huntError && !hunt && 'Source: Hacker News "Who is hiring?" (public). Mails go out in the background.'}
         </div>
       </div>
+      )}
 
       <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
-        <h3 style={{ margin: '0 0 4px', fontSize: '15px' }}>💼 Step 3: LinkedIn agent</h3>
+        <h3 style={{ margin: '0 0 4px', fontSize: '15px' }}>💼 Step {userMode ? 2 : 3}: LinkedIn agent</h3>
         <p style={{ opacity: 0.7, fontSize: '13px', margin: '0 0 10px' }}>
           Your Chrome extension searches the keywords above on LinkedIn (a small separate window, slow scrolling), reads the posts and
           sends the emails it finds to the mailer. Stays logged in as you. Limit: 1 hour of LinkedIn a day.
+          {userMode && ' The emails it finds go to your own queue and are mailed from your Gmail, with your resume and your template (save both in "Send from my Gmail" above first).'}
         </p>
         {agent === null ? (
           <div style={{ fontSize: '13px', opacity: 0.85 }}>
