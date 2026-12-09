@@ -313,7 +313,7 @@ label {
   margin-right: 8px;
 }
 
-.log-info { color: #38bdf8; }
+.log-info { color: #fdba74; }
 .log-success { color: #34d399; }
 .log-error { color: #f43f5e; }
 .log-warning { color: #fbbf24; }
@@ -1283,3 +1283,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 80px; }
 .status-recent li { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 8px; }
 .status-recent li .sr-sub { grid-column: 2; color: var(--text-secondary, #9ca3af); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status-recent li.bad { color: #f87171; }
+
+.tabs { display: flex; gap: 8px; margin: 0 0 18px; }
+.tab { flex: 1; padding: 12px 16px; border-radius: 10px; border: 1px solid rgba(128,128,128,.35); background: transparent; color: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }

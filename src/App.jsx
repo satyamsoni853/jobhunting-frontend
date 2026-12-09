@@ -5,6 +5,7 @@ import Guide from './Guide.jsx';
 import ResumeTailor from './ResumeTailor.jsx';
 import JobsBoard from './JobsBoard.jsx';
 import SatyamSend from './SatyamSend.jsx';
+import UserMailer from './UserMailer.jsx';
 import MailerStatus from './MailerStatus.jsx';
 import MailList from './MailList.jsx';
 import ManualLeads from './ManualLeads.jsx';
@@ -188,6 +189,9 @@ const ECOSYSTEM_COMPANIES = [
     category: 'Heart Health Foundation'
   }
 ];
+
+// Manual Campaign card is hidden from the page (set true to show it again)
+const SHOW_MANUAL_CAMPAIGN = false;
 
 function App() {
   // 1. Form parameters
@@ -1022,14 +1026,17 @@ Satyam Soni`
     addTerminalLog('warning', `🧹 Removed ${removedCount} non-ecosystem email(s).`);
   };
 
+  const [tab, setTab] = useState(() => localStorage.getItem('appTab') === 'satyam' ? 'satyam' : 'user');
+  const switchTab = (t) => { setTab(t); localStorage.setItem('appTab', t); window.scrollTo(0, 0); };
+
   return (
     <div className="app-container">
       {/* Top navigation */}
       <nav className="topnav" aria-label="Main">
         <a className="topnav-brand" href="#top">Job Hunter</a>
         <div className="topnav-links">
-          <a href="#send">Send</a>
-          <a href="#hunter">Hunter</a>
+          <a href="#send" onClick={() => switchTab('satyam')}>Satyam</a>
+          <a href="#hunter" onClick={() => switchTab('user')}>Hunter</a>
           <a href="#jobs">Jobs</a>
           <a href="#advanced">Advanced</a>
           <a href="#guide">Guide</a>
@@ -1040,11 +1047,24 @@ Satyam Soni`
       <header className="app-header" id="top">
         <div className="brand">
           <h1>Job Hunter</h1>
-          <p className="tagline">Press Satyam, verify, paste emails, send.</p>
+          <p className="tagline">Choose User, or Satyam (password needed).</p>
         </div>
       </header>
 
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'user'} className={tab === 'user' ? 'tab active' : 'tab'} onClick={() => switchTab('user')}>User</button>
+        <button role="tab" aria-selected={tab === 'satyam'} className={tab === 'satyam' ? 'tab active' : 'tab'} onClick={() => switchTab('satyam')}>Satyam</button>
+      </div>
+
+      {tab === 'satyam' && (
+        <>
       <SatyamSend apiBaseUrl={API_BASE_URL} />
+        </>
+      )}
+
+      {tab === 'user' && (
+        <>
+      <UserMailer apiBaseUrl={API_BASE_URL} />
       <JobTargets apiBaseUrl={API_BASE_URL} />
       <MailerStatus apiBaseUrl={API_BASE_URL} />
       <MailList apiBaseUrl={API_BASE_URL} />
@@ -1053,13 +1073,14 @@ Satyam Soni`
 
       {/* Everything else: closed by default */}
       <details className="advanced" id="advanced">
-        <summary>Advanced tools <span>sender setup, status, resume tailor, manual campaign</span></summary>
+        <summary>Advanced tools <span>sender setup, status, resume tailor</span></summary>
       <div className="grid-layout">
         
         {/* Left Side: Campaign Configuration Form */}
         <section className="left-side">
           <SmtpSettings apiBaseUrl={API_BASE_URL} />
           <ResumeTailor apiBaseUrl={API_BASE_URL} />
+          {SHOW_MANUAL_CAMPAIGN && (
           <div className="card" id="manual">
             <div className="card-head">
               <div>
@@ -1645,6 +1666,7 @@ Satyam Soni`
 
             </form>
           </div>
+          )}
         </section>
 
         {/* Right Side: Dispatch Progress Console */}
@@ -1757,6 +1779,9 @@ Satyam Soni`
 
       </div>
       </details>
+
+        </>
+      )}
 
       <Guide />
 
