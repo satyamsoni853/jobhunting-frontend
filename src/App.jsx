@@ -1035,10 +1035,10 @@ Satyam Soni`
       <nav className="topnav" aria-label="Main">
         <a className="topnav-brand" href="#top">Job Hunter</a>
         <div className="topnav-links">
-          <a href="#send" onClick={() => switchTab('satyam')}>Satyam</a>
-          <a href="#hunter" onClick={() => switchTab('user')}>Hunter</a>
-          <a href="#jobs">Jobs</a>
-          <a href="#advanced">Advanced</a>
+          <a href="#top" onClick={() => switchTab('user')}>User</a>
+          <a href="#top" onClick={() => switchTab('satyam')}>Satyam</a>
+          <a href="#jobs" onClick={() => switchTab('user')}>Jobs</a>
+          <a href="#advanced" onClick={() => switchTab('satyam')}>Advanced</a>
           <a href="#guide">Guide</a>
         </div>
       </nav>
@@ -1047,7 +1047,7 @@ Satyam Soni`
       <header className="app-header" id="top">
         <div className="brand">
           <h1>Job Hunter</h1>
-          <p className="tagline">Choose User, or Satyam (password needed).</p>
+          <p className="tagline">User: your own Gmail and resume. Satyam: owner dashboard (password needed).</p>
         </div>
       </header>
 
@@ -1059,17 +1059,10 @@ Satyam Soni`
       {tab === 'satyam' && (
         <>
       <SatyamSend apiBaseUrl={API_BASE_URL} />
-        </>
-      )}
-
-      {tab === 'user' && (
-        <>
-      <UserMailer apiBaseUrl={API_BASE_URL} />
-      <JobTargets apiBaseUrl={API_BASE_URL} />
+      <JobTargets apiBaseUrl={API_BASE_URL} mode="owner" />
       <MailerStatus apiBaseUrl={API_BASE_URL} />
       <MailList apiBaseUrl={API_BASE_URL} />
       <ManualLeads apiBaseUrl={API_BASE_URL} />
-      <JobsBoard apiBaseUrl={API_BASE_URL} />
 
       {/* Everything else: closed by default */}
       <details className="advanced" id="advanced">
@@ -1779,7 +1772,14 @@ Satyam Soni`
 
       </div>
       </details>
+        </>
+      )}
 
+      {tab === 'user' && (
+        <>
+      <UserMailer apiBaseUrl={API_BASE_URL} />
+      <JobTargets apiBaseUrl={API_BASE_URL} mode="user" />
+      <JobsBoard apiBaseUrl={API_BASE_URL} />
         </>
       )}
 

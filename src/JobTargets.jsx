@@ -3,7 +3,7 @@ import { toast } from './toastBus.js';
 
 // Multiselect of job categories. Each category carries 20 LinkedIn search queries,
 // the extension searches the queries of every selected category.
-export default function JobTargets({ apiBaseUrl }) {
+export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
   const [categories, setCategories] = useState([]);
   const [selected, setSelected] = useState([]);
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'saving' | 'saved' | 'error'
@@ -26,7 +26,8 @@ export default function JobTargets({ apiBaseUrl }) {
       return '';
     }
   });
-  const userMode = Boolean(userToken) && !accessKey;
+  // the tab decides: 'user' (User tab, own Gmail and own queue) or 'owner' (Satyam tab, Access Key and the owner's mailer)
+  const userMode = mode === 'user';
   const userHeaders = { 'X-User-Token': userToken };
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export default function JobTargets({ apiBaseUrl }) {
       .then(async (data) => {
         setCategories(data.categories);
         if (userMode) {
+          if (!userToken) return setSelected([]), setStatus('ready');
           const mine = await fetch(`${apiBaseUrl}/api/user/roles`, { headers: { 'X-User-Token': userToken } });
           setSelected(mine.ok ? (await mine.json()).selected : []);
         } else {
@@ -52,6 +54,7 @@ export default function JobTargets({ apiBaseUrl }) {
   const addCustom = async () => {
     const label = customText.trim();
     if (label.length < 2) return;
+    if (userMode && !userToken) return toast('error', 'Connect your Gmail first (card above).');
     try {
       const res = await fetch(`${apiBaseUrl}${userMode ? '/api/user/roles/custom' : '/api/job-categories/custom'}`, {
         method: 'POST',
@@ -83,6 +86,7 @@ export default function JobTargets({ apiBaseUrl }) {
   };
 
   const save = async (next) => {
+    if (userMode && !userToken) return toast('error', 'Connect your Gmail first (card above).');
     setSelected(next);
     setStatus('saving');
     try {
@@ -188,15 +192,61 @@ export default function JobTargets({ apiBaseUrl }) {
     agentSeen.current = { found: true, running: Boolean(agent.running), message: agent.message || '' };
   }, [agent]);
 
-  // hand the Access Key (typed in Step 2) to the extension, so config.js needs no editing
+  // Tell the extension who it works for. 'owner' = Access Key and the owner's mailer, 'user' = this visitor's own Gmail queue.
+  // The mode is explicit, so a browser that holds both an Access Key and a user token still sends to the right place.
   useEffect(() => {
-    if (accessKey) window.postMessage({ src: 'jh-site', type: 'SET_KEY', key: accessKey.trim() }, window.location.origin);
-  }, [accessKey, agent === null]); // eslint-disable-line react-hooks/exhaustive-deps
+    const post = (m) => window.postMessage({ src: 'jh-site', ...m }, window.location.origin);
+    post({ type: 'SET_MODE', mode });
+    if (userMode) post({ type: 'SET_USER_TOKEN', token: userToken });
+    else if (accessKey) post({ type: 'SET_KEY', key: accessKey.trim() });
+  }, [mode, userMode, userToken, accessKey, agent === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // hand the user's session token to the extension, so the emails it finds go to THIS user's queue
+  // user mode: the agent only makes sense once a template is saved (mails need a subject and a text)
+  const [userReady, setUserReady] = useState(false);
   useEffect(() => {
-    window.postMessage({ src: 'jh-site', type: 'SET_USER_TOKEN', token: userToken }, window.location.origin);
-  }, [userToken, agent === null]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!userMode || !userToken) return undefined;
+    const check = () =>
+      fetch(`${apiBaseUrl}/api/user/me`, { headers: { 'X-User-Token': userToken } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setUserReady(Boolean(d && d.subject && d.body)))
+        .catch(() => {});
+    check();
+    const t = setInterval(check, 30000);
+    return () => clearInterval(t);
+  }, [apiBaseUrl, userMode, userToken]);
+  const ready = userMode ? Boolean(userToken && userReady) : Boolean(accessKey);
+
+  // Automatic start: while this page is open, the LinkedIn agent starts by itself when everything is ready and repeats
+  // every 3 hours. The extension keeps its own limits (1 hour of LinkedIn a day, stops on a login or security check).
+  const AUTO_EVERY = 3 * 3600 * 1000;
+  const autoKey = `jh_auto_${mode}`;
+  const lastKey = `jh_last_${mode}`;
+  const [autoRun, setAutoRun] = useState(() => {
+    try { return localStorage.getItem(autoKey) !== 'off'; } catch { return true; }
+  });
+  const setAuto = (on) => {
+    setAutoRun(on);
+    try { localStorage.setItem(autoKey, on ? 'on' : 'off'); } catch { /* ignore */ }
+  };
+  const startAgent = () => {
+    try { localStorage.setItem(lastKey, String(Date.now())); } catch { /* ignore */ }
+    window.postMessage({ src: 'jh-site', type: 'START', maxQueries: 8, steps: 14 }, window.location.origin);
+  };
+  const agentFound = agent !== null;
+  const agentRunning = Boolean(agent?.running);
+  const agentStatus = agent?.status;
+  useEffect(() => {
+    if (!autoRun || !agentFound || agentRunning || !ready || selected.length === 0) return undefined;
+    if (agentStatus === 'blocked' || agentStatus === 'limit') return undefined; // a person has to look at LinkedIn first
+    let last = 0;
+    try { last = Number(localStorage.getItem(lastKey) || 0); } catch { /* ignore */ }
+    const wait = Math.max(8000, last + AUTO_EVERY - Date.now());
+    const t = setTimeout(() => {
+      toast('info', 'Starting the LinkedIn agent automatically');
+      startAgent();
+    }, wait);
+    return () => clearTimeout(t);
+  }, [autoRun, agentFound, agentRunning, agentStatus, ready, selected.length, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const agentCmd = (type) => window.postMessage({ src: 'jh-site', type }, window.location.origin);
 
@@ -383,16 +433,21 @@ export default function JobTargets({ apiBaseUrl }) {
               <button
                 type="button"
                 className="btn hunt-start"
-                onClick={() => window.postMessage({ src: 'jh-site', type: 'START', maxQueries: 8, steps: 14 }, window.location.origin)}
-                disabled={agent.running || selected.length === 0}
+                onClick={startAgent}
+                disabled={agent.running || selected.length === 0 || !ready}
               >
                 {agent.running ? 'Agent running...' : '▶ Start LinkedIn agent'}
               </button>
-              <button type="button" className="btn btn-secondary" onClick={() => agentCmd('STOP')} disabled={!agent.running}>
+              <button type="button" className="btn btn-secondary" onClick={() => { agentCmd('STOP'); setAuto(false); }} disabled={!agent.running}>
                 ■ Stop
               </button>
             </div>
+            <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '10px', cursor: 'pointer' }}>
+              <input type="checkbox" checked={autoRun} onChange={(e) => setAuto(e.target.checked)} />
+              ⚡ Start automatically (when ready, then every 3 hours while this page stays open). Stop turns it off.
+            </label>
             <div style={{ fontSize: '12px', marginTop: '8px', opacity: 0.85 }}>
+              {!ready && (userMode ? 'Connect your Gmail and save your subject and mail text in the card above first. ' : 'Enter the Access Key in Step 2 first. ')}
               {selected.length === 0 && 'Choose at least one role above. '}
               {agent.running && `Search ${agent.index}/${agent.total}: "${agent.query}" • `}
               {agent.status !== 'idle' && !agent.running && !agent.message && `Finished • `}
