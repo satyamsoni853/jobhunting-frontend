@@ -230,7 +230,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
   };
   const startAgent = () => {
     try { localStorage.setItem(lastKey, String(Date.now())); } catch { /* ignore */ }
-    window.postMessage({ src: 'jh-site', type: 'START', maxQueries: 8, steps: 14 }, window.location.origin);
+    window.postMessage({ src: 'jh-site', type: 'START' }, window.location.origin);
   };
   const agentFound = agent !== null;
   const agentRunning = Boolean(agent?.running);
