@@ -41,6 +41,20 @@ export default function MailerStatus({ apiBaseUrl }) {
     };
   }, [load]);
 
+  const sendWaiting = async () => {
+    try {
+      const res = await fetch(`${apiBaseUrl}/api/mail/sendnow`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': (localStorage.getItem('jobhunting_key') || '').trim() },
+        body: JSON.stringify({ all: true }),
+      });
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   const s = data?.stats;
 
   return (
@@ -65,6 +79,13 @@ export default function MailerStatus({ apiBaseUrl }) {
           {data.bounce?.paused && (
             <div className="dry-banner">
               ⏸ Sending is paused: {data.bounce.bounced} of {data.bounce.contacted} mails of the last 3 days bounced ({Math.round(data.bounce.rate * 100)}%). It resumes when the rate is under {Math.round(data.bounce.limit * 100)}%.
+            </div>
+          )}
+
+          {data.waitingForOfficeHours > 0 && (
+            <div className="dry-banner">
+              🕘 {data.waitingForOfficeHours} of {data.queueLength} queued mail(s) wait for the recruiter's office hours (Mon-Fri, 9 to 6 their time).{' '}
+              <button type="button" className="btn btn-secondary" onClick={sendWaiting}>Send them now</button>
             </div>
           )}
 
@@ -110,7 +131,7 @@ export default function MailerStatus({ apiBaseUrl }) {
             <div><b>{s.bounced + s.invalid}</b><span>Bounced / invalid</span></div>
             <div><b>{s.followUpsSent}</b><span>Follow-ups</span></div>
             <div><b>{data.queueLength}</b><span>In queue</span></div>
-            <div><b>{data.sentToday}/20</b><span>Today (target 20)</span></div>
+            <div><b>{data.sentToday}/{data.dailyLimit}</b><span>Sent today</span></div>
           </div>
 
           {(() => {

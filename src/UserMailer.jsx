@@ -5,6 +5,15 @@ import { toast } from './toastBus.js';
 // mail text, pastes recipients, and the server sends from their Gmail (30-60 s apart, daily limit). The session token is
 // kept only in this browser (localStorage).
 const TOKEN_KEY = 'um_token';
+// what is typed but not saved yet survives a reload (per Gmail address, this browser only)
+const draftKey = (email) => `um_draft_${email}`;
+const readDraft = (email) => {
+  try {
+    return JSON.parse(localStorage.getItem(draftKey(email)) || 'null');
+  } catch {
+    return null;
+  }
+};
 
 export default function UserMailer({ apiBaseUrl }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
@@ -69,14 +78,34 @@ export default function UserMailer({ apiBaseUrl }) {
       const d = await load();
       if (d && first) {
         first = false;
-        setSubject(d.subject);
-        setBody(d.body);
+        const draft = readDraft(d.email);
+        setSubject(draft?.subject ?? d.subject);
+        setBody(draft?.body ?? d.body);
       }
     };
     run();
-    const t = setInterval(load, 20000);
-    return () => clearInterval(t);
+    return undefined;
   }, [token, load]);
+
+  // refresh often while mails are going out, slowly otherwise
+  const sending = Boolean(me?.waiting?.length);
+  useEffect(() => {
+    if (!token) return undefined;
+    const t = setInterval(load, sending ? 5000 : 20000);
+    return () => clearInterval(t);
+  }, [token, load, sending]);
+
+  const email = me?.email;
+  const dirty = Boolean(me) && (subject.trim() !== me.subject || body !== me.body);
+  useEffect(() => {
+    if (!email) return;
+    try {
+      if (dirty) localStorage.setItem(draftKey(email), JSON.stringify({ subject, body }));
+      else localStorage.removeItem(draftKey(email));
+    } catch {
+      /* storage blocked */
+    }
+  }, [email, dirty, subject, body]);
 
   const wrap = (name, fn) => async () => {
     setBusy(name);
@@ -136,6 +165,7 @@ export default function UserMailer({ apiBaseUrl }) {
   const deleteAccount = wrap('delete', async () => {
     if (!window.confirm('Delete your connection, resume, template and queue from this site and revoke Gmail access?')) return;
     await call('/api/user/account', { method: 'DELETE' });
+    localStorage.removeItem(draftKey(me.email));
     localStorage.removeItem(TOKEN_KEY);
     setToken('');
     setMe(null);
@@ -168,7 +198,7 @@ export default function UserMailer({ apiBaseUrl }) {
         <>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '14px' }}>
             <span style={{ fontSize: '13px' }}>
-              ✅ Connected as <b>{me.email}</b> • sent today {me.sentToday}/{me.dailyLimit}
+              ✅ Connected as <b>{me.email}</b>
             </span>
             <span style={{ display: 'flex', gap: '8px' }}>
               <button type="button" className="btn btn-secondary" style={{ fontSize: '12px' }} onClick={logout}>Log out</button>
@@ -176,12 +206,26 @@ export default function UserMailer({ apiBaseUrl }) {
             </span>
           </div>
 
+          <div className="status-grid" style={{ marginBottom: '8px', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
+            <div><b>{me.waiting.length}</b><span>In queue</span></div>
+            <div><b>{me.sentToday}/{me.dailyLimit}</b><span>Sent today</span></div>
+            <div><b>{me.sentTotal ?? 0}</b><span>Sent total</span></div>
+            <div><b>{me.failedTotal ?? 0}</b><span>Failed</span></div>
+          </div>
+          <p style={{ fontSize: '12px', opacity: 0.75, margin: '0 0 14px' }}>
+            {!me.waiting.length
+              ? 'Nothing is waiting to be sent.'
+              : me.sentToday >= me.dailyLimit
+                ? `Today's limit is reached, the ${me.waiting.length} waiting mail(s) go tomorrow.`
+                : `Sending: ${me.waiting.length} left, one every 30-60 seconds. You can close this page.`}
+          </p>
+
           <h3 style={{ fontSize: '14px', margin: '0 0 6px' }}>1. Resume (PDF, max 2 MB)</h3>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '14px' }}>
             <input type="file" accept="application/pdf" onChange={uploadResume} aria-label="Upload resume PDF" />
             {me.hasResume && (
               <span style={{ fontSize: '12px' }}>
-                📎 {me.resumeName}{' '}
+                ✅ Saved: <b>{me.resumeName}</b> (choose a file only to replace it){' '}
                 <button type="button" className="btn btn-secondary" style={{ fontSize: '11px' }} onClick={removeResume}>Remove</button>
               </span>
             )}
@@ -195,6 +239,9 @@ export default function UserMailer({ apiBaseUrl }) {
             You can use <code>{'{{company}}'}</code> (from the email domain) and <code>{'{{email}}'}</code>. This same text goes to everyone.
           </div>
           <button type="button" className="btn btn-secondary" onClick={saveTemplate} disabled={busy === 'template' || !subject.trim() || !body.trim()}>Save template</button>
+          <span style={{ fontSize: '12px', marginLeft: '10px', opacity: 0.8 }} role="status">
+            {!dirty ? (me.subject ? '✅ Subject and mail are saved' : '') : '⚠️ Not saved yet: press Save template'}
+          </span>
 
           <h3 style={{ fontSize: '14px', margin: '18px 0 6px' }}>3. Recipients</h3>
           <textarea style={{ ...box, minHeight: '90px', marginBottom: '8px' }} value={recipients} onChange={(e) => setRecipients(e.target.value)} placeholder="Paste emails, one per line or anywhere in text" aria-label="Recipients" />

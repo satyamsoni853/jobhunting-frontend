@@ -161,6 +161,18 @@ export default function SatyamSend({ apiBaseUrl }) {
     };
   }, [phase, refresh, status?.queueLength]);
 
+  const sendWaiting = async () => {
+    try {
+      const res = await call('/api/satyam/sendnow', { method: 'POST' });
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const d = await res.json();
+      toast('ok', `${d.released} mail(s) will go now.`);
+      refresh();
+    } catch (e) {
+      toast('err', e.message);
+    }
+  };
+
   const count = (recipients.match(EMAIL_RE) || []).length;
 
   const send = async () => {
@@ -275,10 +287,18 @@ export default function SatyamSend({ apiBaseUrl }) {
 
           {status && (
             <div className="satyam-status">
-              <div className="status-settings">
-                {status.queueLength > 0 ? `${status.queueLength} waiting · ` : ''}Sent today {status.sentToday}/{status.dailyLimit}
-                {!status.connected && ' · Gmail not set up on the server'}
+              <div className="status-grid">
+                <div><b>{status.queueLength}</b><span>In queue</span></div>
+                <div><b>{status.sentToday}/{status.dailyLimit}</b><span>Sent today</span></div>
+                <div><b>{status.sentTotal ?? '-'}</b><span>Sent total</span></div>
               </div>
+              {!status.connected && <p className="smtp-msg err">Gmail is not set up on the server.</p>}
+              {status.waitingForOfficeHours > 0 && (
+                <p className="status-settings">
+                  {status.waitingForOfficeHours} mail(s) wait for the recruiter's office hours (Mon-Fri, 9 to 6 their time).{' '}
+                  <button type="button" className="btn btn-secondary" onClick={sendWaiting}>Send them now</button>
+                </p>
+              )}
               {status.recent.length > 0 && (
                 <ul className="recent-list">
                   {status.recent.slice(0, 8).map((h, i) => (
