@@ -217,7 +217,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
   const ready = userMode ? Boolean(userToken && userReady) : Boolean(accessKey);
 
   // Automatic start: while this page is open, the LinkedIn agent starts by itself when everything is ready and repeats
-  // every 3 hours. The extension keeps its own limits (1 hour of LinkedIn a day, stops on a login or security check).
+  // every 3 hours. No time limit: it stops only on a login or security check.
   const AUTO_EVERY = 3 * 3600 * 1000;
   const autoKey = `jh_auto_${mode}`;
   const lastKey = `jh_last_${mode}`;
@@ -432,7 +432,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
         <h3 style={{ margin: '0 0 4px', fontSize: '15px' }}>💼 Step {userMode ? 2 : 3}: LinkedIn agent</h3>
         <p style={{ opacity: 0.7, fontSize: '13px', margin: '0 0 10px' }}>
           Your Chrome extension searches the keywords above on LinkedIn (a small separate window, slow scrolling), reads the posts and
-          sends the emails it finds to the mailer. Stays logged in as you. Limit: 1 hour of LinkedIn a day.
+          sends the emails it finds to the mailer. Stays logged in as you. Each search runs until LinkedIn has no more new posts.
           {userMode && ' The emails it finds go to your own queue and are mailed from your Gmail, with your resume and your template (save both in "Send from my Gmail" above first).'}
         </p>
         {agent === null ? (
