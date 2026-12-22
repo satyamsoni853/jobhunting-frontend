@@ -208,14 +208,14 @@ export default function UserMailer({ apiBaseUrl }) {
 
           <div className="status-grid" style={{ marginBottom: '8px', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
             <div><b>{me.waiting.length}</b><span>In queue</span></div>
-            <div><b>{me.sentToday}/{me.dailyLimit}</b><span>Sent today</span></div>
+            <div><b>{me.sentToday}{me.dailyLimit ? `/${me.dailyLimit}` : ""}</b><span>Sent today</span></div>
             <div><b>{me.sentTotal ?? 0}</b><span>Sent total</span></div>
             <div><b>{me.failedTotal ?? 0}</b><span>Failed</span></div>
           </div>
           <p style={{ fontSize: '12px', opacity: 0.75, margin: '0 0 14px' }}>
             {!me.waiting.length
               ? 'Nothing is waiting to be sent.'
-              : me.sentToday >= me.dailyLimit
+              : me.dailyLimit && me.sentToday >= me.dailyLimit
                 ? `Today's limit is reached, the ${me.waiting.length} waiting mail(s) go tomorrow.`
                 : `Sending: ${me.waiting.length} left, one every 30-60 seconds. You can close this page.`}
           </p>
@@ -249,7 +249,7 @@ export default function UserMailer({ apiBaseUrl }) {
             {busy === 'send' ? 'Checking...' : 'Send to all'}
           </button>
           <div style={{ fontSize: '11px', opacity: 0.65, marginTop: '6px' }}>
-            Mails go one by one, 30-60 seconds apart, up to {me.dailyLimit} a day. Addresses that were mailed in the last 7 days are skipped.
+            Mails go one by one, 30-60 seconds apart, no daily limit. Addresses that were mailed in the last 7 days are skipped.
           </div>
 
           {me.waiting.length > 0 && (

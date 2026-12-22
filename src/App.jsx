@@ -106,6 +106,27 @@ function personalizeText(text, lead) {
 // and seamlessly switches to the production Render URL when deployed!
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
+function UsageBar({ apiBaseUrl }) {
+  const [s, setS] = useState(null);
+  useEffect(() => {
+    let off = false;
+    const load = () => fetch(`${apiBaseUrl}/api/user/stats`).then((r) => r.json()).then((j) => { if (!off) setS(j); }).catch(() => {});
+    load();
+    const t = setInterval(load, 30000);
+    return () => { off = true; clearInterval(t); };
+  }, [apiBaseUrl]);
+  if (!s) return null;
+  const cell = (n, l) => <div style={{ textAlign: 'center' }}><b style={{ fontSize: '20px' }}>{n}</b><div style={{ fontSize: '11px', opacity: 0.7 }}>{l}</div></div>;
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-around', gap: '8px', flexWrap: 'wrap', padding: '10px 14px', margin: '0 0 12px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+      {cell(s.usedTotal, 'People used it')}
+      {cell(s.onlineNow, 'Online now')}
+      {cell(s.sendingNow, 'Sending now')}
+      {cell(s.mailsSent, 'Mails sent by users')}
+    </div>
+  );
+}
+
 // Kapoor Wealth Partners & Dr. Anmol Kapoor Corporate Ecosystem Directory
 const ECOSYSTEM_COMPANIES = [
   {
@@ -1050,6 +1071,8 @@ Satyam Soni`
           <p className="tagline">User: your own Gmail and resume. Satyam: owner dashboard (password needed).</p>
         </div>
       </header>
+
+      <UsageBar apiBaseUrl={API_BASE_URL} />
 
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'user'} className={tab === 'user' ? 'tab active' : 'tab'} onClick={() => switchTab('user')}>User</button>
