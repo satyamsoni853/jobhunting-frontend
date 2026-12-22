@@ -486,10 +486,36 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
               <input type="checkbox" checked={autoRun} onChange={(e) => setAuto(e.target.checked)} />
               ⚡ Start automatically (when ready, then every 3 hours while this page stays open). Stop turns it off.
             </label>
+            {agent.roles && agent.roles.length > 0 && (
+              <div style={{ marginTop: '10px', border: '1px solid var(--border-color)', borderRadius: '8px', overflow: 'hidden', fontSize: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 70px 90px', gap: '6px', padding: '6px 10px', opacity: 0.65, borderBottom: '1px solid var(--border-color)' }}>
+                  <span>Role</span><span style={{ textAlign: 'right' }}>Searches</span><span style={{ textAlign: 'right' }}>Posts</span><span style={{ textAlign: 'right' }}>Emails found</span>
+                </div>
+                <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
+                  {agent.roles.map((r) => {
+                    const current = agent.running && agent.role === r.name;
+                    return (
+                      <div key={r.name} style={{ display: 'grid', gridTemplateColumns: '1fr 80px 70px 90px', gap: '6px', padding: '5px 10px', background: current ? 'rgba(255,107,0,0.12)' : 'transparent', fontWeight: current ? 600 : 400 }}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current ? '▶ ' : r.done >= r.total ? '✓ ' : ''}{r.name}</span>
+                        <span style={{ textAlign: 'right' }}>{r.done}/{r.total}</span>
+                        <span style={{ textAlign: 'right' }}>{r.posts}</span>
+                        <span style={{ textAlign: 'right' }}>{r.emails}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 70px 90px', gap: '6px', padding: '6px 10px', borderTop: '1px solid var(--border-color)', fontWeight: 600 }}>
+                  <span>Total (no duplicates)</span>
+                  <span style={{ textAlign: 'right' }}>{agent.roles.reduce((n, r) => n + r.done, 0)}/{agent.roles.reduce((n, r) => n + r.total, 0)}</span>
+                  <span style={{ textAlign: 'right' }}>{agent.posts}</span>
+                  <span style={{ textAlign: 'right' }}>{agent.emails}</span>
+                </div>
+              </div>
+            )}
             <div style={{ fontSize: '12px', marginTop: '8px', opacity: 0.85 }}>
               {!ready && (userMode ? 'Connect your Gmail and save your subject and mail text in the card above first. ' : 'Enter the Access Key in Step 2 first. ')}
               {selected.length === 0 && 'Choose at least one role above. '}
-              {agent.running && `Search ${agent.index}/${agent.total}: "${agent.query}" • `}
+              {agent.running && agent.status === 'running' && `${agent.role ? `${agent.role}: ` : ''}search ${agent.index}/${agent.total} "${agent.query}" • `}
               {agent.status !== 'idle' && !agent.running && !agent.message && `Finished • `}
               {agent.status !== 'idle' && `${agent.posts} posts read • ${agent.emails} ${agent.status === 'done' || agent.status === 'stopped' ? 'emails queued to mail' : 'unique emails found'}`}
               {agent.minutesLeft !== null && ` • ${agent.minutesLeft} min left today`}
