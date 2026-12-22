@@ -228,9 +228,21 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
     setAutoRun(on);
     try { localStorage.setItem(autoKey, on ? 'on' : 'off'); } catch { /* ignore */ }
   };
+  // LinkedIn search filters (same ones as on LinkedIn). Default: Latest + Past week + any content type.
+  const FILTER_DEFAULT = { sort: 'date_posted', date: 'past-week', type: 'any' };
+  const [filters, setFilters] = useState(() => {
+    try { return { ...FILTER_DEFAULT, ...JSON.parse(localStorage.getItem('jh_filters') || '{}') }; } catch { return FILTER_DEFAULT; }
+  });
+  const setFilter = (k, v) => setFilters((f) => {
+    const n = { ...f, [k]: v };
+    try { localStorage.setItem('jh_filters', JSON.stringify(n)); } catch { /* ignore */ }
+    return n;
+  });
+  const filtersRef = useRef(filters);
+  useEffect(() => { filtersRef.current = filters; }, [filters]);
   const startAgent = () => {
     try { localStorage.setItem(lastKey, String(Date.now())); } catch { /* ignore */ }
-    window.postMessage({ src: 'jh-site', type: 'START' }, window.location.origin);
+    window.postMessage({ src: 'jh-site', type: 'START', filters: filtersRef.current }, window.location.origin);
   };
   const agentFound = agent !== null;
   const agentRunning = Boolean(agent?.running);
@@ -429,6 +441,34 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
           </div>
         ) : (
           <>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', fontSize: '13px', marginBottom: '10px' }}>
+              <label>Sort by{' '}
+                <select value={filters.sort} onChange={(e) => setFilter('sort', e.target.value)} disabled={agent.running}>
+                  <option value="date_posted">Latest</option>
+                  <option value="relevance">Top match</option>
+                </select>
+              </label>
+              <label>Date posted{' '}
+                <select value={filters.date} onChange={(e) => setFilter('date', e.target.value)} disabled={agent.running}>
+                  <option value="past-24h">Past 24 hours</option>
+                  <option value="past-week">Past week</option>
+                  <option value="past-month">Past month</option>
+                  <option value="any">Any time</option>
+                </select>
+              </label>
+              <label>Content type{' '}
+                <select value={filters.type} onChange={(e) => setFilter('type', e.target.value)} disabled={agent.running}>
+                  <option value="any">All</option>
+                  <option value="jobs">Job posts</option>
+                  <option value="videos">Videos</option>
+                  <option value="photos">Images</option>
+                  <option value="documents">Documents</option>
+                  <option value="liveVideos">Live videos</option>
+                  <option value="collaborativeArticles">Collaborative articles</option>
+                </select>
+              </label>
+              <button type="button" className="btn btn-secondary" style={{ fontSize: '11px' }} onClick={() => { setFilters(FILTER_DEFAULT); try { localStorage.removeItem('jh_filters'); } catch { /* ignore */ } }} disabled={agent.running}>Reset</button>
+            </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
