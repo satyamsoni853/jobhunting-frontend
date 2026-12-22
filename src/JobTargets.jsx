@@ -431,7 +431,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
       <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
         <h3 style={{ margin: '0 0 4px', fontSize: '15px' }}>💼 Step {userMode ? 2 : 3}: LinkedIn agent</h3>
         <p style={{ opacity: 0.7, fontSize: '13px', margin: '0 0 10px' }}>
-          Your Chrome extension searches every keyword above on LinkedIn, one by one, role by role (a small separate window, slow scrolling), and reads the posts.
+          Your Chrome extension searches every keyword above on LinkedIn, role by role, in 5 small separate windows at the same time (slow scrolling, keep them visible), and reads the posts.
           Each search runs until LinkedIn has no more new posts. When all searches are done it removes the duplicate emails and sends everything to the mailer at once. Stays logged in as you.
           {userMode && ' The emails it finds go to your own queue and are mailed from your Gmail, with your resume and your template (save both in "Send from my Gmail" above first).'}
         </p>
@@ -493,7 +493,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
                 </div>
                 <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
                   {agent.roles.map((r) => {
-                    const current = agent.running && agent.role === r.name;
+                    const current = agent.running && ((agent.active || []).some((x) => x && x.role === r.name) || (!(agent.active || []).length && agent.role === r.name));
                     return (
                       <div key={r.name} style={{ display: 'grid', gridTemplateColumns: '1fr 80px 70px 90px', gap: '6px', padding: '5px 10px', background: current ? 'rgba(255,107,0,0.12)' : 'transparent', fontWeight: current ? 600 : 400 }}>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current ? '▶ ' : r.done >= r.total ? '✓ ' : ''}{r.name}</span>
@@ -515,7 +515,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
             <div style={{ fontSize: '12px', marginTop: '8px', opacity: 0.85 }}>
               {!ready && (userMode ? 'Connect your Gmail and save your subject and mail text in the card above first. ' : 'Enter the Access Key in Step 2 first. ')}
               {selected.length === 0 && 'Choose at least one role above. '}
-              {agent.running && agent.status === 'running' && `${agent.role ? `${agent.role}: ` : ''}search ${agent.index}/${agent.total} "${agent.query}" • `}
+              {agent.running && agent.status === 'running' && `${(agent.active || []).filter(Boolean).length || 1} windows working, search ${agent.index}/${agent.total}${agent.role ? ` (${agent.role})` : ''} • `}
               {agent.status !== 'idle' && !agent.running && !agent.message && `Finished • `}
               {agent.status !== 'idle' && `${agent.posts} posts read • ${agent.emails} ${agent.status === 'done' || agent.status === 'stopped' ? 'emails queued to mail' : 'unique emails found'}`}
               {agent.minutesLeft !== null && ` • ${agent.minutesLeft} min left today`}
