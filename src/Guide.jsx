@@ -6,10 +6,10 @@ const TOPICS = [
       <>
         <p>Open the <b>User</b> tab. The <b>Send from my Gmail</b> card sends mails from your own address, with your own resume and text.</p>
         <ol>
-          <li>Press <b>Connect my Gmail</b> and allow "send email" on the Google page. Your inbox is never read.</li>
+          <li>Press <b>Connect my Gmail</b> and allow "send email" on the Google page. Only sending is allowed by default. Reading replies is optional (Turn on reply tracking), for follow-ups and reply counts.</li>
           <li>Upload your <b>resume</b> as a PDF (max 2 MB). Without it, mails go without an attachment.</li>
           <li>Write your <b>subject</b> and <b>mail text</b>. <code>{'{{company}}'}</code> becomes the company name from the email domain. Press Save template.</li>
-          <li>Paste the recipient emails and press <b>Send to all</b>. Mails go one by one, 30-60 seconds apart, up to 30 a day.</li>
+          <li>Paste the recipient emails and press <b>Send to all</b>. Mails go one by one, 30-60 seconds apart, with no daily limit. In Options you can choose send hours, a follow-up mail and a daily report.</li>
         </ol>
         <p>Addresses mailed in the last 7 days, invalid addresses and blocked companies are skipped. Use <b>Cancel</b> in the Waiting list to stop a mail. <b>Delete my data</b> removes your resume, text and Gmail access.</p>
       </>
