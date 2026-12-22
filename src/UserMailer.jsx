@@ -15,6 +15,16 @@ const readDraft = (email) => {
   }
 };
 
+// ready-made mails (no price or rate in any of them); {{company}} and {{email}} are filled per recipient
+const TEMPLATES = [
+  { name: 'Fresher / entry level', subject: 'Application for entry-level role at {{company}}', body: 'Hi {{company}} team,\n\nI recently graduated and I am looking for my first full-time role. I have built several projects and I learn fast. My resume is attached.\n\nI would be glad to talk if you have an opening.\n\nThank you for your time.' },
+  { name: 'Experienced developer', subject: 'Developer with 2+ years of experience, interested in {{company}}', body: 'Hi {{company}} team,\n\nI am a developer with 2+ years of experience building and shipping production apps. I saw that you may be hiring and I would like to be considered. My resume is attached.\n\nHappy to share work samples or have a quick call.\n\nThank you.' },
+  { name: 'Freelance / project work', subject: 'Freelance developer available for your projects', body: 'Hi {{company}} team,\n\nI am a freelance developer and I help teams build web and mobile products quickly. If you have a project coming up, I can share past work and suggest a plan. Could you tell me the scope and timeline you have in mind?\n\nMy resume is attached.\n\nThank you.' },
+  { name: 'Internship', subject: 'Internship application at {{company}}', body: 'Hi {{company}} team,\n\nI am looking for an internship where I can learn and contribute. I have done hands-on projects and I can start soon. My resume is attached.\n\nThank you for considering my application.' },
+];
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const hourLabel = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+
 export default function UserMailer({ apiBaseUrl }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [me, setMe] = useState(null);
@@ -22,6 +32,10 @@ export default function UserMailer({ apiBaseUrl }) {
   const [body, setBody] = useState('');
   const [recipients, setRecipients] = useState('');
   const [busy, setBusy] = useState('');
+  const [post, setPost] = useState('');
+  const [resumeText, setResumeText] = useState('');
+  const [match, setMatch] = useState(null);
+  const [followBody, setFollowBody] = useState('');
 
   const call = useCallback(
     async (path, opts = {}) => {
@@ -81,6 +95,8 @@ export default function UserMailer({ apiBaseUrl }) {
         const draft = readDraft(d.email);
         setSubject(draft?.subject ?? d.subject);
         setBody(draft?.body ?? d.body);
+        setResumeText(d.resumeText || '');
+        setFollowBody(d.follow?.body || '');
       }
     };
     run();
@@ -118,11 +134,21 @@ export default function UserMailer({ apiBaseUrl }) {
     }
   };
 
-  const connect = wrap('connect', async () => {
-    const res = await fetch(`${apiBaseUrl}/api/user/connect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnTo: window.location.origin }) });
+  const connectWith = (replies) => async () => {
+    const res = await fetch(`${apiBaseUrl}/api/user/connect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnTo: window.location.origin, replies }) });
     const d = await res.json();
     if (!res.ok) throw new Error(d.error || 'Could not start the Gmail login');
     window.location.assign(d.url);
+  };
+  const connect = wrap('connect', connectWith(false));
+  const enableReplies = wrap('replies', connectWith(true));
+
+  const tz = -new Date().getTimezoneOffset();
+  const saveSettings = (patch) => wrap('settings', async () => {
+    setMe(await call('/api/user/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tz, ...patch, ...(patch.window ? { window: { ...patch.window, tz } } : {}) }) }));
+  })();
+  const runMatch = wrap('match', async () => {
+    setMatch(await call('/api/user/match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ post, resume: resumeText, save: true }) }));
   });
 
   const saveTemplate = wrap('template', async () => {
@@ -182,7 +208,7 @@ export default function UserMailer({ apiBaseUrl }) {
         <>
           <p style={{ opacity: 0.75, fontSize: '13px', marginTop: 0 }}>
             Connect your own Gmail, upload your resume, write your subject and mail, paste emails, and the mails go out from <b>your</b> address. Only the
-            permission to send mail is asked, your inbox is never read.
+            permission to send mail is asked. Reading replies is optional and you can switch it on later.
           </p>
           <button type="button" className="btn" onClick={connect} disabled={busy === 'connect'}>
             {busy === 'connect' ? 'Opening Google...' : token ? 'Loading...' : 'Connect my Gmail'}
@@ -211,11 +237,16 @@ export default function UserMailer({ apiBaseUrl }) {
             <div><b>{me.sentToday}{me.dailyLimit ? `/${me.dailyLimit}` : ""}</b><span>Sent today</span></div>
             <div><b>{me.sentTotal ?? 0}</b><span>Sent total</span></div>
             <div><b>{me.failedTotal ?? 0}</b><span>Failed</span></div>
+            {me.canRead && <div><b>{me.repliedTotal ?? 0}</b><span>Replies</span></div>}
+            {me.canRead && <div><b>{me.bouncedTotal ?? 0}</b><span>Bounced</span></div>}
+            {me.canRead && <div><b>{me.followupsTotal ?? 0}</b><span>Follow-ups sent</span></div>}
           </div>
           <p style={{ fontSize: '12px', opacity: 0.75, margin: '0 0 14px' }}>
             {!me.waiting.length
               ? 'Nothing is waiting to be sent.'
-              : me.dailyLimit && me.sentToday >= me.dailyLimit
+              : !me.inWindow
+                ? `Waiting for your send time (${hourLabel(me.window.from)} to ${hourLabel(me.window.to)}), ${me.waiting.length} mail(s) are queued.`
+                : me.dailyLimit && me.sentToday >= me.dailyLimit
                 ? `Today's limit is reached, the ${me.waiting.length} waiting mail(s) go tomorrow.`
                 : `Sending: ${me.waiting.length} left, one every 30-60 seconds. You can close this page.`}
           </p>
@@ -233,6 +264,10 @@ export default function UserMailer({ apiBaseUrl }) {
           </div>
 
           <h3 style={{ fontSize: '14px', margin: '0 0 6px' }}>2. Your mail</h3>
+          <select style={{ ...box, marginBottom: '8px' }} value="" aria-label="Ready-made mail" onChange={(e) => { const t = TEMPLATES[Number(e.target.value)]; if (t) { setSubject(t.subject); setBody(t.body); } }}>
+            <option value="">Start from a ready-made mail (optional)...</option>
+            {TEMPLATES.map((t, i) => <option key={t.name} value={i}>{t.name}</option>)}
+          </select>
           <input style={{ ...box, marginBottom: '8px' }} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} placeholder="Subject" aria-label="Subject" />
           <textarea style={{ ...box, minHeight: '150px', marginBottom: '4px' }} value={body} onChange={(e) => setBody(e.target.value)} maxLength={8000} placeholder={'Hi {{company}} team,\n\nWrite your mail here...'} aria-label="Mail text" />
           <div style={{ fontSize: '11px', opacity: 0.65, marginBottom: '8px' }}>
@@ -243,7 +278,62 @@ export default function UserMailer({ apiBaseUrl }) {
             {!dirty ? (me.subject ? '✅ Subject and mail are saved' : '') : '⚠️ Not saved yet: press Save template'}
           </span>
 
-          <h3 style={{ fontSize: '14px', margin: '18px 0 6px' }}>3. Recipients</h3>
+          <h3 style={{ fontSize: '14px', margin: '18px 0 6px' }}>3. Options</h3>
+          <div style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px 12px', fontSize: '13px', display: 'grid', gap: '12px' }}>
+            <div>
+              <b>Replies</b>{' '}
+              {me.canRead ? <span>✅ On. Only the conversations of mails sent from this site are checked.</span> : (
+                <>
+                  <span style={{ opacity: 0.75 }}>Off. Turn on to see who replied or bounced and to send follow-ups. Google will ask for read permission and show a warning because the app is not verified yet.</span>{' '}
+                  <button type="button" className="btn btn-secondary" style={{ fontSize: '12px' }} onClick={enableReplies} disabled={busy === 'replies'}>Turn on reply tracking</button>
+                </>
+              )}
+            </div>
+            <div>
+              <label><input type="checkbox" checked={me.follow.on} disabled={!me.canRead || busy === 'settings'} onChange={(e) => saveSettings({ follow: { ...me.follow, body: followBody, on: e.target.checked } })} /> <b>Follow-up mail</b></label>{' '}
+              <span style={{ opacity: 0.75 }}>{me.canRead ? 'one reminder, only if nobody replied' : 'needs reply tracking'}</span>
+              {me.follow.on && (
+                <div style={{ marginTop: '6px' }}>
+                  After{' '}
+                  <select value={me.follow.days} onChange={(e) => saveSettings({ follow: { ...me.follow, body: followBody, days: Number(e.target.value) } })}>
+                    {[7, 10, 14, 21].map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>{' '}days
+                  <textarea style={{ ...box, minHeight: '70px', marginTop: '6px' }} value={followBody} onChange={(e) => setFollowBody(e.target.value)} placeholder="Follow-up text (empty = a short default text)" aria-label="Follow-up text" />
+                  <button type="button" className="btn btn-secondary" style={{ fontSize: '11px', marginTop: '4px' }} onClick={() => saveSettings({ follow: { ...me.follow, body: followBody } })}>Save follow-up text</button>
+                </div>
+              )}
+            </div>
+            <div>
+              <label><input type="checkbox" checked={me.window.on} disabled={busy === 'settings'} onChange={(e) => saveSettings({ window: { ...me.window, on: e.target.checked } })} /> <b>Send only at these hours</b></label>{' '}
+              <span style={{ opacity: 0.75 }}>your time zone</span>
+              {me.window.on && (
+                <div style={{ marginTop: '6px' }}>
+                  From{' '}
+                  <select value={me.window.from} onChange={(e) => saveSettings({ window: { ...me.window, from: Number(e.target.value) } })}>{HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}</select>{' '}to{' '}
+                  <select value={me.window.to} onChange={(e) => saveSettings({ window: { ...me.window, to: Number(e.target.value) } })}>{HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}</select>
+                </div>
+              )}
+            </div>
+            <div>
+              <label><input type="checkbox" checked={me.report} disabled={busy === 'settings'} onChange={(e) => saveSettings({ report: e.target.checked })} /> <b>Daily report mail</b></label>{' '}
+              <span style={{ opacity: 0.75 }}>a summary to your own inbox every morning, only on days with activity</span>
+            </div>
+          </div>
+
+          <h3 style={{ fontSize: '14px', margin: '18px 0 6px' }}>4. Resume match for a job post</h3>
+          <textarea style={{ ...box, minHeight: '70px', marginBottom: '6px' }} value={post} onChange={(e) => setPost(e.target.value)} placeholder="Paste the job post" aria-label="Job post" />
+          <textarea style={{ ...box, minHeight: '70px', marginBottom: '6px' }} value={resumeText} onChange={(e) => setResumeText(e.target.value)} placeholder="Paste your resume text (saved for next time)" aria-label="Resume text" />
+          <button type="button" className="btn btn-secondary" onClick={runMatch} disabled={busy === 'match' || !post.trim() || !resumeText.trim()}>Check match</button>
+          {match && (
+            <div style={{ marginTop: '8px', fontSize: '13px' }}>
+              <div><b>Match: {match.score}%</b>{match.years ? ` (post mentions ${match.years} years)` : ''}</div>
+              {match.matched.length > 0 && <div>✅ In your resume: {match.matched.join(', ')}</div>}
+              {match.missing.length > 0 && <div>⚠️ Not found in your resume: {match.missing.join(', ')}</div>}
+              <div style={{ opacity: 0.75 }}>{match.tip}</div>
+            </div>
+          )}
+
+          <h3 style={{ fontSize: '14px', margin: '18px 0 6px' }}>5. Recipients</h3>
           <textarea style={{ ...box, minHeight: '90px', marginBottom: '8px' }} value={recipients} onChange={(e) => setRecipients(e.target.value)} placeholder="Paste emails, one per line or anywhere in text" aria-label="Recipients" />
           <button type="button" className="btn" onClick={send} disabled={busy === 'send' || !recipients.trim() || !subject.trim() || !body.trim()}>
             {busy === 'send' ? 'Checking...' : 'Send to all'}
@@ -275,7 +365,7 @@ export default function UserMailer({ apiBaseUrl }) {
               <div style={{ maxHeight: '160px', overflowY: 'auto', fontSize: '12px' }}>
                 {me.history.map((h) => (
                   <div key={`${h.email}${h.at}`} style={{ padding: '2px 0' }}>
-                    {h.status === 'sent' ? '✅' : '❌'} {h.email} <span style={{ opacity: 0.6 }}>{new Date(h.at).toLocaleString()}{h.error ? ` • ${h.error}` : ''}</span>
+                    {h.status === 'sent' ? (h.replied ? '💬' : h.bounced ? '↩️' : '✅') : '❌'} {h.email}{h.kind === 'followup' ? ' (follow-up)' : ''}{h.replied ? ' replied' : ''}{h.bounced ? ' bounced' : ''} <span style={{ opacity: 0.6 }}>{new Date(h.at).toLocaleString()}{h.error ? ` • ${h.error}` : ''}</span>
                   </div>
                 ))}
               </div>
