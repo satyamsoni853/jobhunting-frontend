@@ -431,8 +431,8 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
       <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
         <h3 style={{ margin: '0 0 4px', fontSize: '15px' }}>💼 Step {userMode ? 2 : 3}: LinkedIn agent</h3>
         <p style={{ opacity: 0.7, fontSize: '13px', margin: '0 0 10px' }}>
-          Your Chrome extension searches the keywords above on LinkedIn (a small separate window, slow scrolling), reads the posts and
-          sends the emails it finds to the mailer. Stays logged in as you. Each search runs until LinkedIn has no more new posts.
+          Your Chrome extension searches every keyword above on LinkedIn, one by one, role by role (a small separate window, slow scrolling), and reads the posts.
+          Each search runs until LinkedIn has no more new posts. When all searches are done it removes the duplicate emails and sends everything to the mailer at once. Stays logged in as you.
           {userMode && ' The emails it finds go to your own queue and are mailed from your Gmail, with your resume and your template (save both in "Send from my Gmail" above first).'}
         </p>
         {agent === null ? (
@@ -491,7 +491,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
               {selected.length === 0 && 'Choose at least one role above. '}
               {agent.running && `Search ${agent.index}/${agent.total}: "${agent.query}" • `}
               {agent.status !== 'idle' && !agent.running && !agent.message && `Finished • `}
-              {agent.status !== 'idle' && `${agent.posts} posts read • ${agent.emails} emails sent to the mailer`}
+              {agent.status !== 'idle' && `${agent.posts} posts read • ${agent.emails} ${agent.status === 'done' || agent.status === 'stopped' ? 'emails queued to mail' : 'unique emails found'}`}
               {agent.minutesLeft !== null && ` • ${agent.minutesLeft} min left today`}
               {agent.message && ` • ${agent.message}`}
               {agent.status === 'idle' && selected.length > 0 && 'Extension connected. Press Start.'}
