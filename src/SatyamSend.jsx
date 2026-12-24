@@ -76,7 +76,7 @@ export default function SatyamSend({ apiBaseUrl }) {
   const open = useCallback(async () => {
     try {
       const res = await call('/api/profile/satyam');
-      if (res.status === 401) return lock('Your verification expired. Press Satyam again.');
+      if (res.status === 401) return lock('Your verification expired. Press Main Hu Yam again.');
       if (!res.ok) throw new Error(`Server returned ${res.status}`);
       const p = await res.json();
       setProfile(p);
@@ -142,8 +142,8 @@ export default function SatyamSend({ apiBaseUrl }) {
       if (res.ok) setStatus(await res.json());
       // the server forgets every verification when it restarts (a new deploy): lock the screen instead of showing a stale one
       else if (res.status === 401) {
-        lock('The server restarted, so your verification expired. Press Satyam and enter the password again.');
-        toast('info', 'Satyam screen locked after a server restart. Enter the password again.');
+        lock('The server restarted, so your verification expired. Press Main Hu Yam and enter the password again.');
+        toast('info', 'Main Hu Yam screen locked after a server restart. Enter the password again.');
       }
     } catch {
       /* the status is a convenience, ignore a failed refresh */
@@ -182,7 +182,7 @@ export default function SatyamSend({ apiBaseUrl }) {
     try {
       const res = await call('/api/satyam/send', { method: 'POST', body: JSON.stringify({ recipients, subject, body }) });
       const d = await res.json();
-      if (res.status === 401) return lock('Your verification expired. Press Satyam again.');
+      if (res.status === 401) return lock('Your verification expired. Press Main Hu Yam again.');
       if (!res.ok) throw new Error(d.error || `Server returned ${res.status}`);
       setResult(
         `Queued ${d.queued} of ${d.total}.${d.blockedOrSkipped ? ` ${d.blockedOrSkipped} left out (already mailed, blocked or invalid).` : ''} They go out one by one with a short gap.`
@@ -204,13 +204,13 @@ export default function SatyamSend({ apiBaseUrl }) {
         <>
           <h2 style={{ marginTop: 0 }}>👤 Send my applications</h2>
           <p className="card-sub">
-            Press Satyam, enter your password, then paste the addresses and send. Your Gmail and resume are already set on the
+            Press Main Hu Yam, enter your password, then paste the addresses and send. Your Gmail and resume are already set on the
             server.
           </p>
 
           {phase === 'idle' && (
             <button type="button" className="btn satyam-cta" onClick={askPin}>
-              👤 Satyam
+              👤 Main Hu Yam
             </button>
           )}
 

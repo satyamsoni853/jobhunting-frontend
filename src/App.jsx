@@ -1082,7 +1082,7 @@ Satyam Soni`
         <div className="side-brand"><span className="side-logo">JH</span>Job Hunter</div>
         <div className="mode-switch" role="tablist" aria-label="Account">
           <button role="tab" aria-selected={tab === 'user'} className={tab === 'user' ? 'on' : ''} onClick={() => switchTab('user')}>User</button>
-          <button role="tab" aria-selected={tab === 'satyam'} className={tab === 'satyam' ? 'on' : ''} onClick={() => switchTab('satyam')}>Satyam</button>
+          <button role="tab" aria-selected={tab === 'satyam'} className={tab === 'satyam' ? 'on' : ''} onClick={() => switchTab('satyam')}>Main Hu Yam</button>
         </div>
         <nav className="side-nav" aria-label="Sections">
           {menu.map((m) => (
@@ -1091,7 +1091,7 @@ Satyam Soni`
             </button>
           ))}
         </nav>
-        <p className="side-foot">Created by Satyam Soni<br /><a href="/privacy.html">Privacy</a></p>
+        <p className="side-foot">Created by Main Hu Yam<br /><a href="/privacy.html">Privacy</a></p>
       </aside>
 
       <main className="main">

@@ -76,3 +76,8 @@ select option { background: #fff; color: var(--text-primary); }
 .source-table th:first-child { text-align: left; }
 .source-table thead th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
 .source-table tfoot th, .source-table tfoot td { font-weight: 700; border-bottom: 0; }
+
+/* the longer owner name stays on one line in the switch */
+.mode-switch { grid-template-columns: auto auto; }
+.mode-switch button { white-space: nowrap; font-size: 0.82rem; padding: 8px 6px; }
+@media (max-width: 860px) { .mode-switch { width: auto; } }
