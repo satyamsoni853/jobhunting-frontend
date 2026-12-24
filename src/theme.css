@@ -89,3 +89,8 @@ select option { background: #fff; color: var(--text-primary); }
 .view > div > .card > h2:first-child { display: none; }
 
 .view .card.careers > h2 { display: none; }
+
+/* phones: hint that the menu scrolls sideways */
+@media (max-width: 860px) {
+  .side-nav { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 36px; }
+}

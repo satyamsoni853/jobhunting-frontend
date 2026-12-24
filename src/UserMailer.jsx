@@ -235,7 +235,7 @@ export default function UserMailer({ apiBaseUrl }) {
             </span>
           </div>
 
-          <div className="status-grid" style={{ marginBottom: '8px', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
+          <div className="status-grid" style={{ marginBottom: '8px', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
             <div><b>{me.waiting.length}</b><span>In queue</span></div>
             <div><b>{me.sentToday}{me.dailyLimit ? `/${me.dailyLimit}` : ""}</b><span>Sent today</span></div>
             <div><b>{me.sentTotal ?? 0}</b><span>Sent total</span></div>

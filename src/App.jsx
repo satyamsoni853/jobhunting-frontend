@@ -3,6 +3,7 @@ import './App.css';
 import './theme.css';
 import SourceStats from './SourceStats';
 import CareersBoard from './CareersBoard';
+import Home from './Home.jsx';
 import Tracker from './Tracker.jsx';
 import JobTargets from './JobTargets.jsx';
 import Guide from './Guide.jsx';
@@ -222,8 +223,10 @@ const HELP = { key: 'help', icon: '❓', label: 'Guide', title: 'Guide', sub: 'H
 const HUNT = { key: 'hunt', icon: '🎯', label: 'Auto Hunter', title: 'Auto Hunter', sub: 'Pick your roles and let it find hiring posts for you.' };
 const CAREERS = { key: 'careers', icon: '🏢', label: 'Career pages', title: 'Career pages', sub: 'Famous and remote-friendly companies, one click to their openings.' };
 const TRACKER = { key: 'tracker', icon: '📋', label: 'My applications', title: 'My applications', sub: 'What you saved, applied to and heard back from.' };
+const HOME = { key: 'home', icon: '🏠', label: 'Home', title: 'Home', sub: 'Your job hunt at a glance.' };
 const MENUS = {
   user: [
+    HOME,
     { key: 'send', icon: '✉️', label: 'Send mail', title: 'Send from my Gmail', sub: 'Your own Gmail, your own resume and text.' },
     HUNT,
     { key: 'jobs', icon: '💼', label: 'Jobs', title: 'Jobs to apply', sub: 'Public job boards, filtered by your roles.' },
@@ -232,6 +235,7 @@ const MENUS = {
     HELP,
   ],
   satyam: [
+    HOME,
     { key: 'send', icon: '✉️', label: 'Send', title: 'Send my applications', sub: 'Paste addresses and send. Password needed.' },
     HUNT,
     { key: 'mails', icon: '📬', label: 'Mails', title: 'Mails', sub: 'What is waiting, what was sent and what was skipped.' },
@@ -1078,7 +1082,7 @@ Satyam Soni`
 
   const [tab, setTab] = useState(() => localStorage.getItem('appTab') === 'satyam' ? 'satyam' : 'user');
   const switchTab = (t) => { setTab(t); localStorage.setItem('appTab', t); window.scrollTo(0, 0); };
-  const [views, setViews] = useState(() => ({ user: localStorage.getItem('view_user') || 'send', satyam: localStorage.getItem('view_satyam') || 'send' }));
+  const [views, setViews] = useState(() => ({ user: localStorage.getItem('view_user') || 'home', satyam: localStorage.getItem('view_satyam') || 'home' }));
   const menu = MENUS[tab];
   const view = menu.some((m) => m.key === views[tab]) ? views[tab] : menu[0].key;
   const page = menu.find((m) => m.key === view);
@@ -1112,6 +1116,7 @@ Satyam Soni`
 
       {tab === 'satyam' && (
         <>
+      <div className="view" hidden={view !== 'home'}><Home apiBaseUrl={API_BASE_URL} mode="owner" active={view === 'home'} onOpen={openView} /></div>
       <div className="view" hidden={view !== 'send'}><SatyamSend apiBaseUrl={API_BASE_URL} /></div>
       <div className="view" hidden={view !== 'hunt'}><JobTargets apiBaseUrl={API_BASE_URL} mode="owner" /></div>
       <div className="view" hidden={view !== 'mails'}><SourceStats apiBaseUrl={API_BASE_URL} /><MailerStatus apiBaseUrl={API_BASE_URL} /><MailList apiBaseUrl={API_BASE_URL} /></div>
@@ -1828,6 +1833,7 @@ Satyam Soni`
 
       {tab === 'user' && (
         <>
+      <div className="view" hidden={view !== 'home'}><Home apiBaseUrl={API_BASE_URL} mode="user" active={view === 'home'} onOpen={openView} /></div>
       <div className="view" hidden={view !== 'send'}><UserMailer apiBaseUrl={API_BASE_URL} /></div>
       <div className="view" hidden={view !== 'hunt'}><JobTargets apiBaseUrl={API_BASE_URL} mode="user" /></div>
       <div className="view" hidden={view !== 'jobs'}><JobsBoard apiBaseUrl={API_BASE_URL} /></div>
