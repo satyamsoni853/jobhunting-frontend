@@ -1,0 +1,78 @@
+/* Page shell: sidebar on the left, one section at a time on the right. Loaded after App.css. */
+#root { max-width: none; padding: 0; }
+
+.shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+
+.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 22px 16px; background: var(--bg-secondary); border-right: 1px solid var(--border-color); }
+.side-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em; }
+.side-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--primary); color: #fff; font-size: 0.82rem; }
+
+.mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; }
+.mode-switch button { border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.88rem; font-weight: 600; padding: 8px; border-radius: 9px; cursor: pointer; }
+.mode-switch button.on { background: var(--bg-secondary); color: var(--primary); box-shadow: 0 1px 4px rgba(28, 25, 23, 0.12); }
+
+.side-nav { display: flex; flex-direction: column; gap: 2px; }
+.side-nav button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.93rem; font-weight: 600; text-align: left; padding: 10px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.side-nav button:hover { background: var(--soft); color: var(--text-primary); }
+.side-nav button.on { background: #fff1e8; color: var(--primary); }
+.side-foot { margin-top: auto; font-size: 0.76rem; color: var(--text-muted); }
+.side-foot a { color: var(--primary); }
+
+.main { width: 100%; max-width: 940px; margin: 0 auto; padding: 36px 32px 64px; min-width: 0; }
+.page-head { margin-bottom: 24px; }
+.page-head h1 { font-size: 1.9rem; letter-spacing: -0.03em; margin-bottom: 2px; background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); }
+.page-head p { font-size: 0.95rem; }
+.view { display: flex; flex-direction: column; gap: 20px; }
+.view[hidden] { display: none; }
+.main > .stats-circle-container, .main > .usage-bar { margin-bottom: 20px; }
+
+/* cards and type */
+.card, .card:hover { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 26px; box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px rgba(28, 25, 23, 0.04); backdrop-filter: none; }
+h2 { font-size: 1.2rem; }
+.satyam-card { border-top: 4px solid var(--primary); }
+code { background: var(--soft); border-color: var(--border-color); }
+
+/* the numbered steps of "Send from my Gmail" read as separate blocks */
+#my-gmail h3 { margin-top: 26px !important; padding-top: 20px; border-top: 1px solid var(--border-color); font-size: 1rem !important; }
+
+/* controls */
+.btn { background: var(--primary); box-shadow: none; border-radius: 10px; }
+.btn:hover:not(:disabled) { background: #d24e07; box-shadow: 0 4px 14px var(--primary-glow); }
+.btn-secondary { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color); }
+.btn-secondary:hover:not(:disabled) { background: var(--soft); border-color: #cfc8bc; box-shadow: none; }
+.input-field, .input-field:focus, input[type="text"], input[type="password"], input[type="email"], input[type="number"], textarea, select { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid #d9d3c8; border-radius: 10px; }
+.input-field:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(232, 89, 12, 0.14); }
+select option { background: #fff; color: var(--text-primary); }
+::placeholder { color: #a8a29a; }
+
+/* log colours readable on a light background */
+.log-info { color: #9a3412; }
+.log-success { color: var(--success); }
+.log-error { color: var(--error); }
+.log-warning { color: var(--warning); }
+.status-recent li.bad { color: var(--error); }
+
+.grid-layout { grid-template-columns: 1fr; }
+.console-card, .right-side .console-card { position: static; }
+
+@media (max-width: 860px) {
+  .shell { display: block; }
+  .side { position: sticky; z-index: 50; height: auto; gap: 10px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--border-color); flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .mode-switch { width: 180px; }
+  .side-nav { order: 3; width: 100%; flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .side-nav button { width: auto; padding: 8px 12px; }
+  .side-foot { display: none; }
+  .main { padding: 22px 14px 48px; }
+  .card, .card:hover { padding: 18px; border-radius: 14px; }
+  .page-head h1 { font-size: 1.5rem; }
+}
+
+/* the page title already says it */
+#my-gmail > h2, .satyam-card > h2 { display: none; }
+
+.source-wrap { overflow-x: auto; }
+.source-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.source-table th, .source-table td { padding: 10px 8px; border-bottom: 1px solid var(--border-color); text-align: right; }
+.source-table th:first-child { text-align: left; }
+.source-table thead th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.source-table tfoot th, .source-table tfoot td { font-weight: 700; border-bottom: 0; }

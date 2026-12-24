@@ -92,7 +92,7 @@ export default function LiveConsole({ apiBaseUrl }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px', background: 'rgba(0,0,0,0.2)', borderRadius: '10px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px', background: 'var(--soft)', borderRadius: '10px' }}>
         <div className="progress-header">
           <span>{sentToday >= TARGET ? '🎯 Daily target reached' : queue.length > 0 ? '⚡ Mailing automatically' : '⏳ Queue is empty, waiting for new leads'}</span>
           <span>{sentToday} / {TARGET} target today</span>

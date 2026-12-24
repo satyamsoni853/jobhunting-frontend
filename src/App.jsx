@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import './App.css';
+import './theme.css';
+import SourceStats from './SourceStats';
 import JobTargets from './JobTargets.jsx';
 import Guide from './Guide.jsx';
 import ResumeTailor from './ResumeTailor.jsx';
@@ -118,7 +120,7 @@ function UsageBar({ apiBaseUrl }) {
   if (!s) return null;
   const cell = (n, l) => <div style={{ textAlign: 'center' }}><b style={{ fontSize: '20px' }}>{n}</b><div style={{ fontSize: '11px', opacity: 0.7 }}>{l}</div></div>;
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-around', gap: '8px', flexWrap: 'wrap', padding: '10px 14px', margin: '0 0 12px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-around', gap: '8px', flexWrap: 'wrap', padding: '10px 14px', margin: '0 0 12px', borderRadius: '14px', border: '1px solid var(--border-color)', background: 'var(--bg-card)' }}>
       {cell(s.usedTotal, 'People used it')}
       {cell(s.onlineNow, 'Online now')}
       {cell(s.sendingNow, 'Sending now')}
@@ -213,6 +215,25 @@ const ECOSYSTEM_COMPANIES = [
 
 // Manual Campaign card is hidden from the page (set true to show it again)
 const SHOW_MANUAL_CAMPAIGN = false;
+
+const HELP = { key: 'help', icon: '❓', label: 'Guide', title: 'Guide', sub: 'How everything works, and the Chrome extension.' };
+const HUNT = { key: 'hunt', icon: '🎯', label: 'Auto Hunter', title: 'Auto Hunter', sub: 'Pick your roles and let it find hiring posts for you.' };
+const MENUS = {
+  user: [
+    { key: 'send', icon: '✉️', label: 'Send mail', title: 'Send from my Gmail', sub: 'Your own Gmail, your own resume and text.' },
+    HUNT,
+    { key: 'jobs', icon: '💼', label: 'Jobs', title: 'Jobs to apply', sub: 'Public job boards, filtered by your roles.' },
+    HELP,
+  ],
+  satyam: [
+    { key: 'send', icon: '✉️', label: 'Send', title: 'Send my applications', sub: 'Paste addresses and send. Password needed.' },
+    HUNT,
+    { key: 'mails', icon: '📬', label: 'Mails', title: 'Mails', sub: 'What is waiting, what was sent and what was skipped.' },
+    { key: 'reach', icon: '🤝', label: 'By hand', title: 'Reach out by hand', sub: 'Good posts that have no email.' },
+    { key: 'tools', icon: '🛠️', label: 'Tools', title: 'Tools', sub: 'Sender Gmail and resume tailor.' },
+    HELP,
+  ],
+};
 
 function App() {
   // 1. Form parameters
@@ -1049,47 +1070,46 @@ Satyam Soni`
 
   const [tab, setTab] = useState(() => localStorage.getItem('appTab') === 'satyam' ? 'satyam' : 'user');
   const switchTab = (t) => { setTab(t); localStorage.setItem('appTab', t); window.scrollTo(0, 0); };
+  const [views, setViews] = useState(() => ({ user: localStorage.getItem('view_user') || 'send', satyam: localStorage.getItem('view_satyam') || 'send' }));
+  const menu = MENUS[tab];
+  const view = menu.some((m) => m.key === views[tab]) ? views[tab] : menu[0].key;
+  const page = menu.find((m) => m.key === view);
+  const openView = (key) => { setViews((v) => ({ ...v, [tab]: key })); localStorage.setItem(`view_${tab}`, key); window.scrollTo(0, 0); };
 
   return (
-    <div className="app-container">
-      {/* Top navigation */}
-      <nav className="topnav" aria-label="Main">
-        <a className="topnav-brand" href="#top">Job Hunter</a>
-        <div className="topnav-links">
-          <a href="#top" onClick={() => switchTab('user')}>User</a>
-          <a href="#top" onClick={() => switchTab('satyam')}>Satyam</a>
-          <a href="#jobs" onClick={() => switchTab('user')}>Jobs</a>
-          <a href="#advanced" onClick={() => switchTab('satyam')}>Advanced</a>
-          <a href="#guide">Guide</a>
+    <div className="shell">
+      <aside className="side">
+        <div className="side-brand"><span className="side-logo">JH</span>Job Hunter</div>
+        <div className="mode-switch" role="tablist" aria-label="Account">
+          <button role="tab" aria-selected={tab === 'user'} className={tab === 'user' ? 'on' : ''} onClick={() => switchTab('user')}>User</button>
+          <button role="tab" aria-selected={tab === 'satyam'} className={tab === 'satyam' ? 'on' : ''} onClick={() => switchTab('satyam')}>Satyam</button>
         </div>
-      </nav>
+        <nav className="side-nav" aria-label="Sections">
+          {menu.map((m) => (
+            <button key={m.key} className={view === m.key ? 'on' : ''} aria-current={view === m.key ? 'page' : undefined} onClick={() => openView(m.key)}>
+              <span aria-hidden="true">{m.icon}</span>{m.label}
+            </button>
+          ))}
+        </nav>
+        <p className="side-foot">Created by Satyam Soni<br /><a href="/privacy.html">Privacy</a></p>
+      </aside>
 
-      {/* Header Panel */}
-      <header className="app-header" id="top">
-        <div className="brand">
-          <h1>Job Hunter</h1>
-          <p className="tagline">User: your own Gmail and resume. Satyam: owner dashboard (password needed).</p>
-        </div>
-      </header>
+      <main className="main">
+        <header className="page-head">
+          <h1>{page.title}</h1>
+          <p>{page.sub}</p>
+        </header>
 
-      <UsageBar apiBaseUrl={API_BASE_URL} />
-
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'user'} className={tab === 'user' ? 'tab active' : 'tab'} onClick={() => switchTab('user')}>User</button>
-        <button role="tab" aria-selected={tab === 'satyam'} className={tab === 'satyam' ? 'tab active' : 'tab'} onClick={() => switchTab('satyam')}>Satyam</button>
-      </div>
+        {tab === 'user' && view === 'send' && <UsageBar apiBaseUrl={API_BASE_URL} />}
 
       {tab === 'satyam' && (
         <>
-      <SatyamSend apiBaseUrl={API_BASE_URL} />
-      <JobTargets apiBaseUrl={API_BASE_URL} mode="owner" />
-      <MailerStatus apiBaseUrl={API_BASE_URL} />
-      <MailList apiBaseUrl={API_BASE_URL} />
-      <ManualLeads apiBaseUrl={API_BASE_URL} />
+      <div className="view" hidden={view !== 'send'}><SatyamSend apiBaseUrl={API_BASE_URL} /></div>
+      <div className="view" hidden={view !== 'hunt'}><JobTargets apiBaseUrl={API_BASE_URL} mode="owner" /></div>
+      <div className="view" hidden={view !== 'mails'}><SourceStats apiBaseUrl={API_BASE_URL} /><MailerStatus apiBaseUrl={API_BASE_URL} /><MailList apiBaseUrl={API_BASE_URL} /></div>
+      <div className="view" hidden={view !== 'reach'}><ManualLeads apiBaseUrl={API_BASE_URL} /></div>
 
-      {/* Everything else: closed by default */}
-      <details className="advanced" id="advanced">
-        <summary>Advanced tools <span>sender setup, status, resume tailor</span></summary>
+      <div className="view" hidden={view !== 'tools'}>
       <div className="grid-layout">
         
         {/* Left Side: Campaign Configuration Form */}
@@ -1719,7 +1739,7 @@ Satyam Soni`
 
               {/* Progress Tracker */}
               {isCampaignRunning || campaignProgress > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px', background: 'rgba(0,0,0,0.2)', borderRadius: '10px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px', background: 'var(--soft)', borderRadius: '10px' }}>
                   <div className="progress-header">
                     <span>
                       {isCampaignPaused ? '⚠️ Campaign Paused' : '⚡ Sending Campaign Emails...'}
@@ -1794,23 +1814,20 @@ Satyam Soni`
         </section>
 
       </div>
-      </details>
+      </div>
         </>
       )}
 
       {tab === 'user' && (
         <>
-      <UserMailer apiBaseUrl={API_BASE_URL} />
-      <JobTargets apiBaseUrl={API_BASE_URL} mode="user" />
-      <JobsBoard apiBaseUrl={API_BASE_URL} />
+      <div className="view" hidden={view !== 'send'}><UserMailer apiBaseUrl={API_BASE_URL} /></div>
+      <div className="view" hidden={view !== 'hunt'}><JobTargets apiBaseUrl={API_BASE_URL} mode="user" /></div>
+      <div className="view" hidden={view !== 'jobs'}><JobsBoard apiBaseUrl={API_BASE_URL} /></div>
         </>
       )}
 
-      <Guide />
-
-      <footer className="footer-text">
-        <p>sslotsync.online ColdMailer Outbound Dashboard • Powered by React, Express, Multer, and Nodemailer • Created by Satyam Soni</p>
-      </footer>
+      <div className="view" hidden={view !== 'help'}><Guide /></div>
+      </main>
     </div>
   );
 }

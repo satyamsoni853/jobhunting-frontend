@@ -251,6 +251,19 @@ export default function UserMailer({ apiBaseUrl }) {
                 : `Sending: ${me.waiting.length} left, one every 30-60 seconds. You can close this page.`}
           </p>
 
+          {Object.keys(me.bySite || {}).length > 0 && (
+            <div className="source-wrap" style={{ marginBottom: '14px' }}>
+              <table className="source-table">
+                <thead><tr><th scope="col">Website</th><th scope="col">Mailed</th><th scope="col">Waiting</th><th scope="col">Failed</th></tr></thead>
+                <tbody>
+                  {Object.entries(me.bySite).sort((a, b) => b[1].sent - a[1].sent).map(([name, v]) => (
+                    <tr key={name}><th scope="row">{name}</th><td><b>{v.sent}</b></td><td>{v.queued}</td><td>{v.failed}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <h3 style={{ fontSize: '14px', margin: '0 0 6px' }}>1. Resume (PDF, max 2 MB)</h3>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '14px' }}>
             <input type="file" accept="application/pdf" onChange={uploadResume} aria-label="Upload resume PDF" />
@@ -313,6 +326,14 @@ export default function UserMailer({ apiBaseUrl }) {
                   <select value={me.window.to} onChange={(e) => saveSettings({ window: { ...me.window, to: Number(e.target.value) } })}>{HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}</select>
                 </div>
               )}
+            </div>
+            <div>
+              <label><input type="checkbox" checked={Boolean(me.auto?.web)} disabled={busy === 'settings'} onChange={(e) => saveSettings({ auto: { ...me.auto, web: e.target.checked } })} /> <b>Web hunt</b></label>{' '}
+              <span style={{ opacity: 0.75 }}>hiring posts found on public sites are mailed from your Gmail, with your text and resume, without asking each time. Choose your roles in Auto Hunter first.</span>
+            </div>
+            <div>
+              <label><input type="checkbox" checked={Boolean(me.auto?.agency)} disabled={busy === 'settings'} onChange={(e) => saveSettings({ auto: { ...me.auto, agency: e.target.checked } })} /> <b>Foreign companies</b></label>{' '}
+              <span style={{ opacity: 0.75 }}>up to 10 a day who have not posted a job. Such mails are more often marked as spam, which can hurt your Gmail account. Write your text to suit them.</span>
             </div>
             <div>
               <label><input type="checkbox" checked={me.report} disabled={busy === 'settings'} onChange={(e) => saveSettings({ report: e.target.checked })} /> <b>Daily report mail</b></label>{' '}
