@@ -84,3 +84,8 @@ select option { background: #fff; color: var(--text-primary); }
 
 .mail-view summary { cursor: pointer; font-size: 0.8rem; color: var(--primary); }
 .mail-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--sans); font-size: 0.85rem; background: var(--soft); border-radius: 10px; padding: 12px; margin-top: 6px; max-height: 280px; overflow-y: auto; }
+
+/* the page title already says it */
+.view > div > .card > h2:first-child { display: none; }
+
+.view .card.careers > h2 { display: none; }

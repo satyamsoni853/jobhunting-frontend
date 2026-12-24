@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import './App.css';
 import './theme.css';
 import SourceStats from './SourceStats';
+import CareersBoard from './CareersBoard';
+import Tracker from './Tracker.jsx';
 import JobTargets from './JobTargets.jsx';
 import Guide from './Guide.jsx';
 import ResumeTailor from './ResumeTailor.jsx';
@@ -218,11 +220,15 @@ const SHOW_MANUAL_CAMPAIGN = false;
 
 const HELP = { key: 'help', icon: '❓', label: 'Guide', title: 'Guide', sub: 'How everything works, and the Chrome extension.' };
 const HUNT = { key: 'hunt', icon: '🎯', label: 'Auto Hunter', title: 'Auto Hunter', sub: 'Pick your roles and let it find hiring posts for you.' };
+const CAREERS = { key: 'careers', icon: '🏢', label: 'Career pages', title: 'Career pages', sub: 'Famous and remote-friendly companies, one click to their openings.' };
+const TRACKER = { key: 'tracker', icon: '📋', label: 'My applications', title: 'My applications', sub: 'What you saved, applied to and heard back from.' };
 const MENUS = {
   user: [
     { key: 'send', icon: '✉️', label: 'Send mail', title: 'Send from my Gmail', sub: 'Your own Gmail, your own resume and text.' },
     HUNT,
     { key: 'jobs', icon: '💼', label: 'Jobs', title: 'Jobs to apply', sub: 'Public job boards, filtered by your roles.' },
+    CAREERS,
+    TRACKER,
     HELP,
   ],
   satyam: [
@@ -230,6 +236,8 @@ const MENUS = {
     HUNT,
     { key: 'mails', icon: '📬', label: 'Mails', title: 'Mails', sub: 'What is waiting, what was sent and what was skipped.' },
     { key: 'reach', icon: '🤝', label: 'By hand', title: 'Reach out by hand', sub: 'Good posts that have no email.' },
+    CAREERS,
+    TRACKER,
     { key: 'tools', icon: '🛠️', label: 'Tools', title: 'Tools', sub: 'Sender Gmail and resume tailor.' },
     HELP,
   ],
@@ -1826,6 +1834,8 @@ Satyam Soni`
         </>
       )}
 
+      <div className="view" hidden={view !== 'careers'}><CareersBoard /></div>
+      <div className="view" hidden={view !== 'tracker'}><Tracker /></div>
       <div className="view" hidden={view !== 'help'}><Guide /></div>
       </main>
     </div>
