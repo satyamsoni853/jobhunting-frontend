@@ -307,7 +307,7 @@ export default function UserMailer({ apiBaseUrl }) {
             </div>
             <div>
               <label><input type="checkbox" checked={me.follow.on} disabled={!me.canRead || busy === 'settings'} onChange={(e) => saveSettings({ follow: { ...me.follow, body: followBody, on: e.target.checked } })} /> <b>Follow-up mail</b></label>{' '}
-              <span style={{ opacity: 0.75 }}>{me.canRead ? 'one reminder, only if nobody replied' : 'needs reply tracking'}</span>
+              <span style={{ opacity: 0.75 }}>{me.canRead ? 'up to two reminders, only while nobody replies' : 'needs reply tracking'}</span>
               {me.follow.on && (
                 <div style={{ marginTop: '6px' }}>
                   After{' '}
