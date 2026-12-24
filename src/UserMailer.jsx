@@ -1,3 +1,4 @@
+import SentLog from './SentLog';
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from './toastBus.js';
 
@@ -144,6 +145,8 @@ export default function UserMailer({ apiBaseUrl }) {
   const enableReplies = wrap('replies', connectWith(true));
 
   const tz = -new Date().getTimezoneOffset();
+  const [preview, setPreview] = useState(null);
+  const showPreview = wrap('preview', async () => setPreview(await call('/api/user/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })));
   const saveSettings = (patch) => wrap('settings', async () => {
     setMe(await call('/api/user/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tz, ...patch, ...(patch.window ? { window: { ...patch.window, tz } } : {}) }) }));
   })();
@@ -328,6 +331,14 @@ export default function UserMailer({ apiBaseUrl }) {
               )}
             </div>
             <div>
+              <label><input type="checkbox" checked={me.ai} disabled={!me.aiAvailable || busy === 'settings'} onChange={(e) => saveSettings({ ai: e.target.checked })} /> <b>AI writes each mail</b></label>{' '}
+              <span style={{ opacity: 0.75 }}>{me.aiAvailable ? 'from your saved text, fitted to each company. Your text and the job post go to an AI service; links, addresses and phone numbers are hidden from it. If the AI fails, your own text is sent.' : 'not switched on for this site yet.'}</span>
+              <div style={{ marginTop: '6px' }}>
+                <button type="button" className="btn btn-secondary" style={{ fontSize: '12px' }} disabled={busy === 'preview' || !me.body} onClick={showPreview}>{busy === 'preview' ? 'Writing...' : 'Preview a mail'}</button>
+              </div>
+              {preview && <pre className="mail-text">{`${preview.ai ? 'Written by AI' : 'Your template'}\nSubject: ${preview.subject}\n\n${preview.text}`}</pre>}
+            </div>
+            <div>
               <label><input type="checkbox" checked={Boolean(me.auto?.web)} disabled={busy === 'settings'} onChange={(e) => saveSettings({ auto: { ...me.auto, web: e.target.checked } })} /> <b>Web hunt</b></label>{' '}
               <span style={{ opacity: 0.75 }}>hiring posts found on public sites are mailed from your Gmail, with your text and resume, without asking each time. Choose your roles in Auto Hunter first.</span>
             </div>
@@ -380,18 +391,7 @@ export default function UserMailer({ apiBaseUrl }) {
             </div>
           )}
 
-          {me.history.length > 0 && (
-            <div style={{ marginTop: '14px' }}>
-              <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>Recent</div>
-              <div style={{ maxHeight: '160px', overflowY: 'auto', fontSize: '12px' }}>
-                {me.history.map((h) => (
-                  <div key={`${h.email}${h.at}`} style={{ padding: '2px 0' }}>
-                    {h.status === 'sent' ? (h.replied ? '💬' : h.bounced ? '↩️' : '✅') : '❌'} {h.email}{h.kind === 'followup' ? ' (follow-up)' : ''}{h.replied ? ' replied' : ''}{h.bounced ? ' bounced' : ''} <span style={{ opacity: 0.6 }}>{new Date(h.at).toLocaleString()}{h.error ? ` • ${h.error}` : ''}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <SentLog history={me.history} />
         </>
       )}
     </div>

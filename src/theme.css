@@ -81,3 +81,6 @@ select option { background: #fff; color: var(--text-primary); }
 .mode-switch { grid-template-columns: auto auto; }
 .mode-switch button { white-space: nowrap; font-size: 0.82rem; padding: 8px 6px; }
 @media (max-width: 860px) { .mode-switch { width: auto; } }
+
+.mail-view summary { cursor: pointer; font-size: 0.8rem; color: var(--primary); }
+.mail-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--sans); font-size: 0.85rem; background: var(--soft); border-radius: 10px; padding: 12px; margin-top: 6px; max-height: 280px; overflow-y: auto; }

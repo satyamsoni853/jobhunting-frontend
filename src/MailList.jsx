@@ -240,6 +240,7 @@ export default function MailList({ apiBaseUrl }) {
               <div className="ml-main">
                 <b>{r.email}</b>
                 <span className="ml-sub">{[r.company, r.role, r.subject].filter(Boolean).join(' · ')}</span>
+                  {r.body && <details className="mail-view"><summary>{r.ai ? 'View mail (written by AI)' : 'View mail'}</summary><pre className="mail-text">{r.body}</pre></details>}
                 <span className="ml-sub">
                   sent {ago(r.at)}
                   {r.followUps > 0 && ` · ${r.followUps} follow-up${r.followUps > 1 ? 's' : ''}`}
