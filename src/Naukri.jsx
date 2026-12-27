@@ -1,0 +1,150 @@
+import { useEffect, useRef, useState } from 'react';
+import './naukri.css';
+
+// Talks to the "Naukri Auto Apply" extension in this browser. The numbers never go to the server.
+const EVERY = 3 * 60 * 60 * 1000; // an automatic run at most every 3 hours
+const send = (type) => window.postMessage({ src: 'jh-naukri', type }, window.location.origin);
+
+// the Access Key (owner) or the visitor's Gmail session, as the rest of the site stores them
+const secretFor = (mode) => (localStorage.getItem(mode === 'user' ? 'um_token' : 'jobhunting_key') || '').trim();
+
+export default function Naukri({ mode }) {
+  const [ext, setExt] = useState(null);
+  const [checked, setChecked] = useState(false);
+  const [auto, setAuto] = useState(() => localStorage.getItem('jh_naukri_auto') !== 'off');
+  const started = useRef(false);
+
+  useEffect(() => {
+    const onMessage = (e) => {
+      if (e.source === window && e.origin === window.location.origin && e.data?.src === 'na-ext') setExt(e.data.state);
+    };
+    window.addEventListener('message', onMessage);
+    send('STATUS');
+    const poll = setInterval(() => send('STATUS'), 5000);
+    const giveUp = setTimeout(() => setChecked(true), 2500);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      clearInterval(poll);
+      clearTimeout(giveUp);
+    };
+  }, []);
+
+  // HR mails found on Naukri leave from the account of the tab that is open
+  const connected = Boolean(ext);
+  useEffect(() => {
+    if (!connected) return undefined;
+    const link = () => {
+      const secret = secretFor(mode);
+      if (secret) window.postMessage({ src: 'jh-naukri', type: 'LINK', mode, secret }, window.location.origin);
+    };
+    link();
+    const t = setInterval(link, 30000); // picks up a key typed or a Gmail connected later
+    return () => clearInterval(t);
+  }, [connected, mode]);
+
+  // Starts by itself while the site is open, but never again after a login or robot-check stop
+  useEffect(() => {
+    if (!ext || !auto || ext.running || started.current) return;
+    if (/log ?in|robot|limit/i.test(ext.note) && ext.today > 0) return;
+    if (/log ?in|robot/i.test(ext.note)) return;
+    if (ext.today >= ext.limit) return;
+    if (Date.now() - Number(localStorage.getItem('jh_naukri_last') || 0) < EVERY) return;
+    started.current = true;
+    localStorage.setItem('jh_naukri_last', String(Date.now()));
+    send('START');
+  }, [ext, auto]);
+
+  const toggle = (on) => {
+    setAuto(on);
+    localStorage.setItem('jh_naukri_auto', on ? 'on' : 'off');
+  };
+  const start = () => {
+    localStorage.setItem('jh_naukri_last', String(Date.now()));
+    send('START');
+  };
+
+  if (!ext) {
+    return (
+      <div className="card">
+        <h3>{checked ? 'Extension not found' : 'Looking for the extension…'}</h3>
+        {checked && (
+          <>
+            <p className="nk-muted">Naukri auto apply runs through a Chrome extension, on your own Naukri login.</p>
+            <ol className="nk-steps">
+              <li>Download the ZIP and extract it.</li>
+              <li>Open <code>chrome://extensions</code>, turn on Developer mode, press Load unpacked and pick the folder.</li>
+              <li>Log in to Naukri, then refresh this page.</li>
+            </ol>
+            <a className="btn nk-download" href="/naukri-auto-apply-extension.zip" download>Download extension (ZIP)</a>
+            <p className="nk-muted">Naukri does not like automation and may restrict an account. Keep the daily limit low.</p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const numbers = [
+    [ext.today, `applied today (limit ${ext.limit})`],
+    [ext.total.applied, 'applied in all'],
+    [ext.total.manual + ext.total.external, 'not applied: need you'],
+    [ext.total.skipped, 'skipped'],
+    [ext.mailed, 'HR mails queued'],
+  ];
+
+  return (
+    <>
+      <div className="card">
+        <div className="nk-head">
+          <div>
+            <h3>{ext.running ? '🟢 Applying now' : '⚪ Not running'}</h3>
+            <p className="nk-muted">
+              {ext.running ? ext.current || `${ext.queued} jobs in line` : ext.note || 'Extension connected'}
+              {ext.name && <> · Naukri: <span className="nk-name">{ext.name}</span></>}
+              {' '}· v{ext.version}
+            </p>
+          </div>
+          <button className={`btn nk-btn ${ext.running ? 'btn-secondary' : ''}`} onClick={ext.running ? () => send('STOP') : start}>
+            {ext.running ? 'Stop' : 'Start now'}
+          </button>
+        </div>
+        <label className="nk-toggle">
+          <input type="checkbox" checked={auto} onChange={(e) => toggle(e.target.checked)} />
+          Auto apply while this site is open (every 3 hours)
+        </label>
+        {ext.testMode && <p className="nk-warn">Test mode is on in the extension: jobs are listed, not applied.</p>}
+        {ext.mailer !== mode && (
+          <p className="nk-warn">
+            {mode === 'user' ? 'Connect your Gmail in Send mail' : 'Enter the Access Key in Auto Hunter'}, so an HR email found in a job gets your mail.
+          </p>
+        )}
+        {ext.mailer === mode && <p className="nk-muted">HR emails found in jobs are mailed from {mode === 'user' ? 'your connected Gmail' : 'the sender Gmail'}.</p>}
+        {!ext.resume && <p className="nk-warn">Choose your resume in the box on Naukri, so it is uploaded again before each run.</p>}
+        {ext.needsAnswer > 0 && <p className="nk-warn">{ext.needsAnswer} question(s) wait for your answer in the box on Naukri.</p>}
+      </div>
+
+      <ul className="nk-numbers">
+        {numbers.map(([n, label]) => (
+          <li key={label}><b>{n}</b><span>{label}</span></li>
+        ))}
+      </ul>
+
+      <div className="card">
+        <h3>Recent jobs</h3>
+        {ext.recent.length === 0 && <p className="nk-muted">Nothing yet.</p>}
+        <ul className="nk-list">
+          {ext.recent.map((j) => (
+            <li key={`${j.at}${j.url}`}>
+              <span className={`nk-badge ${j.status}`}>{j.status}</span>
+              <div>
+                <a href={j.url} target="_blank" rel="noreferrer">{j.title}</a>
+                <p className="nk-muted">{j.company} · {new Date(j.at).toLocaleString('en-IN')}</p>
+                {j.why && <p className="nk-why">{j.why}</p>}
+                {j.hrEmail && <p className="nk-muted">✉ {j.hrEmail} · {j.mail}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}

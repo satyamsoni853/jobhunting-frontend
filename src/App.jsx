@@ -11,6 +11,7 @@ import ResumeTailor from './ResumeTailor.jsx';
 import JobsBoard from './JobsBoard.jsx';
 import SatyamSend from './SatyamSend.jsx';
 import UserMailer from './UserMailer.jsx';
+import Naukri from './Naukri.jsx';
 import MailerStatus from './MailerStatus.jsx';
 import MailList from './MailList.jsx';
 import ManualLeads from './ManualLeads.jsx';
@@ -229,6 +230,7 @@ const MENUS = {
     HOME,
     { key: 'send', icon: '✉️', label: 'Send mail', title: 'Send from my Gmail', sub: 'Your own Gmail, your own resume and text.' },
     HUNT,
+    { key: 'naukri', icon: '🟠', label: 'Naukri', title: 'Naukri auto apply', sub: 'Runs through the extension on your own Naukri login.' },
     { key: 'jobs', icon: '💼', label: 'Jobs', title: 'Jobs to apply', sub: 'Public job boards, filtered by your roles.' },
     CAREERS,
     TRACKER,
@@ -238,6 +240,7 @@ const MENUS = {
     HOME,
     { key: 'send', icon: '✉️', label: 'Send', title: 'Send my applications', sub: 'Paste addresses and send. Password needed.' },
     HUNT,
+    { key: 'naukri', icon: '🟠', label: 'Naukri', title: 'Naukri auto apply', sub: 'Runs through the extension on your own Naukri login.' },
     { key: 'mails', icon: '📬', label: 'Mails', title: 'Mails', sub: 'What is waiting, what was sent and what was skipped.' },
     { key: 'reach', icon: '🤝', label: 'By hand', title: 'Reach out by hand', sub: 'Good posts that have no email.' },
     CAREERS,
@@ -1115,6 +1118,7 @@ Satyam Soni`
       <div className="view" hidden={view !== 'home'}><Home apiBaseUrl={API_BASE_URL} mode="owner" active={view === 'home'} onOpen={openView} /></div>
       <div className="view" hidden={view !== 'send'}><SatyamSend apiBaseUrl={API_BASE_URL} /></div>
       <div className="view" hidden={view !== 'hunt'}><JobTargets apiBaseUrl={API_BASE_URL} mode="owner" /></div>
+      <div className="view" hidden={view !== 'naukri'}><Naukri mode="owner" /></div>
       <div className="view" hidden={view !== 'mails'}><SourceStats apiBaseUrl={API_BASE_URL} /><MailerStatus apiBaseUrl={API_BASE_URL} /><MailList apiBaseUrl={API_BASE_URL} /></div>
       <div className="view" hidden={view !== 'reach'}><ManualLeads apiBaseUrl={API_BASE_URL} /></div>
 
@@ -1832,6 +1836,7 @@ Satyam Soni`
       <div className="view" hidden={view !== 'home'}><Home apiBaseUrl={API_BASE_URL} mode="user" active={view === 'home'} onOpen={openView} /></div>
       <div className="view" hidden={view !== 'send'}><UserMailer apiBaseUrl={API_BASE_URL} /></div>
       <div className="view" hidden={view !== 'hunt'}><JobTargets apiBaseUrl={API_BASE_URL} mode="user" /></div>
+      <div className="view" hidden={view !== 'naukri'}><Naukri mode="user" /></div>
       <div className="view" hidden={view !== 'jobs'}><JobsBoard apiBaseUrl={API_BASE_URL} /></div>
         </>
       )}

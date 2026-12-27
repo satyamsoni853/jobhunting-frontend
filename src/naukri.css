@@ -1,0 +1,21 @@
+.nk-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nk-muted { font-size: 0.84rem; color: var(--text-secondary); }
+.nk-name { text-transform: capitalize; }
+.nk-btn, .nk-download { width: auto; padding: 8px 22px; }
+.nk-download { display: inline-block; text-decoration: none; margin: 10px 0; }
+.nk-steps { margin: 10px 0 0 18px; line-height: 1.8; }
+.nk-toggle { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 0.9rem; }
+.nk-warn { margin-top: 8px; font-size: 0.84rem; color: #b45309; }
+.nk-numbers, .nk-list { list-style: none; margin: 0; padding: 0; }
+.nk-numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.nk-numbers li { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 16px; }
+.nk-numbers b { display: block; font-size: 1.8rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+.nk-numbers span { font-size: 0.82rem; color: var(--text-secondary); }
+.nk-list li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border-color); }
+.nk-list li > div { min-width: 0; }
+.nk-list a { color: var(--text-primary); font-weight: 600; text-decoration: none; }
+.nk-badge { flex: none; width: 74px; text-align: center; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; border-radius: 6px; padding: 3px 0; background: var(--soft); color: var(--text-secondary); }
+.nk-badge.applied { background: #dcfce7; color: #15803d; }
+.nk-badge.manual, .nk-badge.external { background: #fef3c7; color: #b45309; }
+.nk-why { font-size: 0.8rem; color: #b45309; }
+@media (max-width: 900px) { .nk-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
