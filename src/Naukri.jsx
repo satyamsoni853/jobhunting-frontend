@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import './naukri.css';
 
-// Talks to the "Naukri Auto Apply" extension in this browser. The numbers never go to the server.
+// Talks to the "Naukri Auto Apply" or "Indeed Auto Apply" extension in this browser. The numbers never go to the server.
 const EVERY = 3 * 60 * 60 * 1000; // an automatic run at most every 3 hours
-const send = (type) => window.postMessage({ src: 'jh-naukri', type }, window.location.origin);
+const APPS = {
+  naukri: { name: 'Naukri', out: 'jh-naukri', back: 'na-ext', zip: '/naukri-auto-apply-extension.zip', auto: true },
+  // Indeed checks for robots much sooner, so its runs start only when asked, unless switched on
+  indeed: { name: 'Indeed', out: 'jh-indeed', back: 'in-ext', zip: '/indeed-auto-apply-extension.zip', auto: false },
+};
 
 // the Access Key (owner) or the visitor's Gmail session, as the rest of the site stores them
 const secretFor = (mode) => (localStorage.getItem(mode === 'user' ? 'um_token' : 'jobhunting_key') || '').trim();
 
 const BY = { you: 'your answer', saved: 'from your profile', AI: 'AI', auto: 'auto guess' };
-const tell = (type, data) => window.postMessage({ src: 'jh-naukri', type, ...data }, window.location.origin);
 
 // One question: what will be answered next time, editable
-function Answer({ question, saved = '', options = [], by }) {
+function Answer({ question, saved = '', options = [], by, tell }) {
   const [draft, setDraft] = useState(null);
   const value = draft ?? (saved || options[0] || '');
   const save = () => {
@@ -47,7 +50,7 @@ const FIELDS = [
   ['github', 'GitHub link'], ['portfolio', 'Portfolio link'],
 ];
 
-function Details({ saved }) {
+function Details({ saved, tell }) {
   const [draft, setDraft] = useState(null);
   const values = draft ?? saved ?? {};
   const save = (e) => {
@@ -72,16 +75,21 @@ function Details({ saved }) {
   );
 }
 
-export default function Naukri({ mode }) {
+export default function Naukri({ mode, app = 'naukri' }) {
+  const { name, out, back, zip, auto: autoByDefault } = APPS[app];
+  const autoKey = `jh_${app}_auto`;
+  const lastKey = `jh_${app}_last`;
+  const tell = (type, data) => window.postMessage({ src: out, type, ...data }, window.location.origin);
   const [ext, setExt] = useState(null);
   const [checked, setChecked] = useState(false);
-  const [auto, setAuto] = useState(() => localStorage.getItem('jh_naukri_auto') !== 'off');
+  const [auto, setAuto] = useState(() => (localStorage.getItem(autoKey) ?? (autoByDefault ? 'on' : 'off')) === 'on');
   const started = useRef(false);
 
   useEffect(() => {
     const onMessage = (e) => {
-      if (e.source === window && e.origin === window.location.origin && e.data?.src === 'na-ext') setExt(e.data.state);
+      if (e.source === window && e.origin === window.location.origin && e.data?.src === back) setExt(e.data.state);
     };
+    const send = (type) => window.postMessage({ src: out, type }, window.location.origin);
     window.addEventListener('message', onMessage);
     send('STATUS');
     const poll = setInterval(() => send('STATUS'), 5000);
@@ -91,20 +99,20 @@ export default function Naukri({ mode }) {
       clearInterval(poll);
       clearTimeout(giveUp);
     };
-  }, []);
+  }, [out, back]);
 
-  // HR mails found on Naukri leave from the account of the tab that is open
+  // HR mails found in jobs leave from the account of the tab that is open
   const connected = Boolean(ext);
   useEffect(() => {
     if (!connected) return undefined;
     const link = () => {
       const secret = secretFor(mode);
-      if (secret) window.postMessage({ src: 'jh-naukri', type: 'LINK', mode, secret }, window.location.origin);
+      if (secret) window.postMessage({ src: out, type: 'LINK', mode, secret }, window.location.origin);
     };
     link();
     const t = setInterval(link, 30000); // picks up a key typed or a Gmail connected later
     return () => clearInterval(t);
-  }, [connected, mode]);
+  }, [connected, mode, out]);
 
   // Starts by itself while the site is open, but never again after a login or robot-check stop
   useEffect(() => {
@@ -112,19 +120,19 @@ export default function Naukri({ mode }) {
     if (/log ?in|robot|limit/i.test(ext.note) && ext.today > 0) return;
     if (/log ?in|robot/i.test(ext.note)) return;
     if (ext.today >= ext.limit) return;
-    if (Date.now() - Number(localStorage.getItem('jh_naukri_last') || 0) < EVERY) return;
+    if (Date.now() - Number(localStorage.getItem(lastKey) || 0) < EVERY) return;
     started.current = true;
-    localStorage.setItem('jh_naukri_last', String(Date.now()));
-    send('START');
-  }, [ext, auto]);
+    localStorage.setItem(lastKey, String(Date.now()));
+    window.postMessage({ src: out, type: 'START' }, window.location.origin);
+  }, [ext, auto, out, lastKey]);
 
   const toggle = (on) => {
     setAuto(on);
-    localStorage.setItem('jh_naukri_auto', on ? 'on' : 'off');
+    localStorage.setItem(autoKey, on ? 'on' : 'off');
   };
   const start = () => {
-    localStorage.setItem('jh_naukri_last', String(Date.now()));
-    send('START');
+    localStorage.setItem(lastKey, String(Date.now()));
+    tell('START');
   };
 
   if (!ext) {
@@ -133,15 +141,15 @@ export default function Naukri({ mode }) {
         <h3>{checked ? 'Extension not found' : 'Looking for the extension…'}</h3>
         {checked && (
           <>
-            <p className="nk-muted">Naukri auto apply runs through a Chrome extension, on your own Naukri login.</p>
+            <p className="nk-muted">{name} auto apply runs through a Chrome extension, on your own {name} login.</p>
             <ol className="nk-steps">
               <li>Download the ZIP and extract it.</li>
               <li>Open <code>chrome://extensions</code>, turn on Developer mode, press Load unpacked and pick the folder.</li>
-              <li>Log in to Naukri, then refresh this page.</li>
+              <li>Log in to {name}{app === 'indeed' && ' and Naukri (your details are read from the Naukri profile)'}, then refresh this page.</li>
               <li>Already added it? Just refresh this page (F5).</li>
             </ol>
-            <a className="btn nk-download" href="/naukri-auto-apply-extension.zip" download>Download extension (ZIP)</a>
-            <p className="nk-muted">Naukri does not like automation and may restrict an account. Keep the daily limit low.</p>
+            <a className="btn nk-download" href={zip} download>Download extension (ZIP)</a>
+            <p className="nk-muted">{name} does not like automation and may restrict an account. Keep the daily limit low.</p>
           </>
         )}
       </div>
@@ -164,11 +172,11 @@ export default function Naukri({ mode }) {
             <h3>{ext.waiting ? '🟡 Waiting for the next search' : ext.running ? '🟢 Applying now' : '⚪ Not running'}</h3>
             <p className="nk-muted">
               {ext.running && !ext.waiting ? ext.current || `${ext.queued} jobs in line` : ext.note || 'Extension connected'}
-              {ext.name && <> · Naukri: <span className="nk-name">{ext.name}</span></>}
+              {ext.name && <> · {name}: <span className="nk-name">{ext.name}</span></>}
               {' '}· v{ext.version}
             </p>
           </div>
-          <button className={`btn nk-btn ${ext.running ? 'btn-secondary' : ''}`} onClick={ext.running ? () => send('STOP') : start}>
+          <button className={`btn nk-btn ${ext.running ? 'btn-secondary' : ''}`} onClick={ext.running ? () => tell('STOP') : start}>
             {ext.running ? 'Stop' : 'Start now'}
           </button>
         </div>
@@ -176,15 +184,20 @@ export default function Naukri({ mode }) {
           <input type="checkbox" checked={auto} onChange={(e) => toggle(e.target.checked)} />
           Auto apply while this site is open (every 3 hours)
         </label>
-        {ext.testMode && <p className="nk-warn">Test mode is on in the extension: jobs are listed, not applied.</p>}
+        {app === 'indeed' ? (
+          <label className="nk-toggle">
+            <input type="checkbox" checked={ext.testMode} onChange={(e) => tell('TEST', { on: e.target.checked })} />
+            Test mode: forms are filled, Submit is not pressed
+          </label>
+        ) : ext.testMode && <p className="nk-warn">Test mode is on in the extension: jobs are listed, not applied.</p>}
         {ext.mailer !== mode && (
           <p className="nk-warn">
             {mode === 'user' ? 'Connect your Gmail in Send mail' : 'Enter the Access Key in Auto Hunter'}, so an HR email found in a job gets your mail.
           </p>
         )}
         {ext.mailer === mode && <p className="nk-muted">HR emails found in jobs are mailed from {mode === 'user' ? 'your connected Gmail' : 'the sender Gmail'}.</p>}
-        {!ext.resume && <p className="nk-warn">Choose your resume in the box on Naukri, so it is uploaded again before each run.</p>}
-        {ext.needsAnswer > 0 && <p className="nk-warn">{ext.needsAnswer} question(s) wait for your answer in the box on Naukri.</p>}
+        {app === 'naukri' && !ext.resume && <p className="nk-warn">Choose your resume in the box on Naukri, so it is uploaded again before each run.</p>}
+        {ext.needsAnswer > 0 && <p className="nk-warn">{ext.needsAnswer} question(s) wait for your answer in the box on {name}.</p>}
       </div>
 
       <ul className="nk-numbers">
@@ -195,15 +208,15 @@ export default function Naukri({ mode }) {
 
       <div className="card">
         <h3>Questions and answers</h3>
-        <p className="nk-muted">What the extension answers when Naukri asks again. Check the auto guesses and correct any that are wrong.</p>
+        <p className="nk-muted">What the extension answers when {name} asks again. Check the auto guesses and correct any that are wrong.</p>
         {!ext.answers?.length && !ext.pending?.length && <p className="nk-muted">No questions yet.</p>}
         <ul className="nk-list">
-          {ext.pending?.map((p) => <Answer key={`p-${p.question}`} question={p.question} options={p.options} />)}
-          {ext.answers?.map((a) => <Answer key={a.q} question={a.q} saved={a.a} by={a.by} />)}
+          {ext.pending?.map((p) => <Answer key={`p-${p.question}`} question={p.question} options={p.options} tell={tell} />)}
+          {ext.answers?.map((a) => <Answer key={a.q} question={a.q} saved={a.a} by={a.by} tell={tell} />)}
         </ul>
       </div>
 
-      {ext.details && <Details saved={ext.details} />}
+      {ext.details && <Details saved={ext.details} tell={tell} />}
 
       <div className="card nk-gap">
         <h3>Skipped jobs ({ext.skippedJobs?.length || 0})</h3>
