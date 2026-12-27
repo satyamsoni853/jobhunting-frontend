@@ -86,8 +86,8 @@ export default function Naukri({ mode }) {
   const numbers = [
     [ext.today, `applied today (limit ${ext.limit})`],
     [ext.total.applied, 'applied in all'],
-    [ext.total.manual + ext.total.external, 'not applied: need you'],
-    [ext.total.skipped, 'skipped'],
+    [ext.total.manual, 'not applied: need you'],
+    [ext.total.skipped + ext.total.external, 'skipped (company site too)'],
     [ext.mailed, 'HR mails queued'],
   ];
 
