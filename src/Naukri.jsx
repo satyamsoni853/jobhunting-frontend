@@ -50,6 +50,36 @@ const FIELDS = [
   ['github', 'GitHub link'], ['portfolio', 'Portfolio link'],
 ];
 
+// The person's own floor: asked before the first run
+function Salary({ monthly, paidOnly, tell }) {
+  const [draft, setDraft] = useState(null);
+  const [only, setOnly] = useState(null);
+  const value = draft ?? (monthly ?? '');
+  const skip = only ?? paidOnly;
+  const save = (e) => {
+    e.preventDefault();
+    if (value === '') return;
+    tell('SALARY', { monthly: Number(value), paidOnly: skip });
+    setDraft(null);
+    setOnly(null);
+  };
+  return (
+    <form className="card nk-gap" onSubmit={save}>
+      <h3>Minimum salary per month</h3>
+      <p className="nk-muted">Jobs that pay less are skipped. Enter 0 for any salary.</p>
+      {monthly === null && <p className="nk-warn">Enter this once before the first run.</p>}
+      <div className="nk-fields">
+        <label>Amount in ₹<input type="number" min="0" step="1000" value={value} placeholder="e.g. 30000" onChange={(e) => setDraft(e.target.value)} /></label>
+      </div>
+      <label className="nk-toggle">
+        <input type="checkbox" checked={skip} onChange={(e) => setOnly(e.target.checked)} />
+        Also skip jobs that do not show their pay
+      </label>
+      <button className="btn nk-btn" type="submit" disabled={value === '' || (draft === null && only === null)}>Save salary</button>
+    </form>
+  );
+}
+
 function Details({ saved, tell }) {
   const [draft, setDraft] = useState(null);
   const values = draft ?? saved ?? {};
@@ -116,7 +146,7 @@ export default function Naukri({ mode, app = 'naukri' }) {
 
   // Starts by itself while the site is open, but never again after a login or robot-check stop
   useEffect(() => {
-    if (!ext || !auto || ext.running || started.current) return;
+    if (!ext || !auto || ext.running || started.current || ext.salary === null) return;
     if (/log ?in|robot|limit/i.test(ext.note) && ext.today > 0) return;
     if (/log ?in|robot/i.test(ext.note)) return;
     if (ext.today >= ext.limit) return;
@@ -176,7 +206,7 @@ export default function Naukri({ mode, app = 'naukri' }) {
               {' '}· v{ext.version}
             </p>
           </div>
-          <button className={`btn nk-btn ${ext.running ? 'btn-secondary' : ''}`} onClick={ext.running ? () => tell('STOP') : start}>
+          <button className={`btn nk-btn ${ext.running ? 'btn-secondary' : ''}`} onClick={ext.running ? () => tell('STOP') : start} disabled={!ext.running && ext.salary === null}>
             {ext.running ? 'Stop' : 'Start now'}
           </button>
         </div>
@@ -199,6 +229,8 @@ export default function Naukri({ mode, app = 'naukri' }) {
         {app === 'naukri' && !ext.resume && <p className="nk-warn">Choose your resume in the box on Naukri, so it is uploaded again before each run.</p>}
         {ext.needsAnswer > 0 && <p className="nk-warn">{ext.needsAnswer} question(s) wait for your answer in the box on {name}.</p>}
       </div>
+
+      {ext.salary !== undefined && <Salary monthly={ext.salary} paidOnly={Boolean(ext.paidOnly)} tell={tell} />}
 
       <ul className="nk-numbers">
         {numbers.map(([n, label]) => (
