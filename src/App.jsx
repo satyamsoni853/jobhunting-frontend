@@ -293,20 +293,16 @@ function App() {
   const templates = {
     jobSeeker: {
       name: '👔 Job Application',
-      subject: 'Application for Software Engineer Position - Satyam Soni',
+      subject: 'Application for Full Stack Developer (Next.js, NestJS, React Native) - Satyam Soni',
       body: `Dear Hiring Team,
 
-I hope this email finds you well.
+I am writing to apply for the Full Stack Developer role at your company. I am a Full Stack Engineer with 2+ years of experience building web and mobile products, backend APIs and AI features with TypeScript, Next.js, React, React Native, NestJS and MySQL, backed by Java (Spring Boot) and Python.
 
-I am writing to express my strong interest in joining your team as a Software Engineer. With hands-on experience building highly responsive web interfaces using React and scalable backend services with Node.js/Express, I am confident in my ability to add immediate value to your ongoing projects.
+My resume is attached. I can join on 20 days notice and am happy to share more details or take a technical round at your convenience.
 
-I have attached my resume for your review, which highlights my technical expertise, open-source contributions, and past internship achievements.
-
-Thank you for your time and consideration. I look forward to the possibility of discussing how my background aligns with your team's engineering goals.
-
-Warm regards,
+Best regards,
 Satyam Soni
-sslotsync.online`
+Portfolio: https://satyam-soni-video.vercel.app`
     },
     outreach: {
       name: '⚡ Lead Generation',
@@ -358,8 +354,8 @@ Satyam Soni`
     setSenderEmail('sender.test.account@gmail.com');
     setAppPassword('xxxx yyyy zzzz aaaa');
     setRecipients('hr.hiring.manager@gmail.com\ntalent.acquisition@openai.com\nhello.support@github.com');
-    setSubject('Application for Software Engineer Position - Satyam Soni');
-    setBody(`Dear Hiring Team,\n\nI am writing to apply for the Software Engineer role. I am an expert in full-stack Javascript, React, and Node.js.\n\nI have attached my resume. Looking forward to hearing from you!\n\nBest,\nSatyam Soni\nsslotsync.online`);
+    setSubject('Application for Full Stack Developer (Next.js, NestJS, React Native) - Satyam Soni');
+    setBody(templates.jobSeeker.body);
     addTerminalLog('warning', 'Loaded sample demo credentials & recipient emails.');
   };
 
