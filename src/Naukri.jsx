@@ -39,6 +39,39 @@ function Answer({ question, saved = '', options = [], by }) {
   );
 }
 
+const FIELDS = [
+  ['dob', 'Date of birth', 'date'], ['pan', 'PAN number'], ['gender', 'Gender'], ['marital', 'Marital status'],
+  ['phone', 'Mobile number'], ['email', 'Email'], ['address', 'Address'], ['pincode', 'PIN code'],
+  ['qualification', 'Highest qualification'], ['college', 'College'], ['passingYear', 'Passing year'], ['graduation', 'Graduation % / CGPA'],
+  ['twelfth', '12th %'], ['tenth', '10th %'], ['languages', 'Spoken languages'], ['linkedin', 'LinkedIn link'],
+  ['github', 'GitHub link'], ['portfolio', 'Portfolio link'],
+];
+
+function Details({ saved }) {
+  const [draft, setDraft] = useState(null);
+  const values = draft ?? saved ?? {};
+  const save = (e) => {
+    e.preventDefault();
+    tell('DETAILS', { details: values });
+    setDraft(null);
+  };
+  return (
+    <form className="card nk-gap" onSubmit={save}>
+      <h3>Basic details</h3>
+      <p className="nk-muted">Used when a job asks for them. Kept only in your browser. Empty fields are never filled.</p>
+      <p className="nk-warn">A PAN or date of birth saved here goes to whoever posted the job, fake posts included. Leave them empty if unsure.</p>
+      <div className="nk-fields">
+        {FIELDS.map(([key, label, type = 'text']) => (
+          <label key={key}>{label}
+            <input type={type} value={values[key] || ''} autoComplete="off" onChange={(e) => setDraft({ ...values, [key]: e.target.value })} />
+          </label>
+        ))}
+      </div>
+      <button className="btn nk-btn" type="submit" disabled={draft === null}>Save details</button>
+    </form>
+  );
+}
+
 export default function Naukri({ mode }) {
   const [ext, setExt] = useState(null);
   const [checked, setChecked] = useState(false);
@@ -169,6 +202,8 @@ export default function Naukri({ mode }) {
           {ext.answers?.map((a) => <Answer key={a.q} question={a.q} saved={a.a} by={a.by} />)}
         </ul>
       </div>
+
+      {ext.details && <Details saved={ext.details} />}
 
       <div className="card nk-gap">
         <h3>Skipped jobs ({ext.skippedJobs?.length || 0})</h3>
