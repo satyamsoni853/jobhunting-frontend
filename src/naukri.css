@@ -24,3 +24,4 @@
 .nk-qa > div { display: flex; gap: 8px; flex-wrap: wrap; }
 .nk-qa input, .nk-qa select { flex: 1; min-width: 160px; padding: 7px 10px; }
 .nk-gap { margin-top: 16px; }
+.nk-scroll { max-height: 420px; overflow-y: auto; }

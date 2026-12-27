@@ -171,6 +171,21 @@ export default function Naukri({ mode }) {
       </div>
 
       <div className="card nk-gap">
+        <h3>Skipped jobs ({ext.skippedJobs?.length || 0})</h3>
+        <p className="nk-muted">Open any of these to apply by hand. Each one is removed after 24 hours.</p>
+        <ul className="nk-list nk-scroll">
+          {ext.skippedJobs?.map((j) => (
+            <li key={j.url}>
+              <div>
+                <a href={j.url} target="_blank" rel="noreferrer">{j.title} ↗</a>
+                <p className="nk-muted">{j.company} · {j.why}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="card nk-gap">
         <h3>Recent jobs</h3>
         {ext.recent.length === 0 && <p className="nk-muted">Nothing yet.</p>}
         <ul className="nk-list">
