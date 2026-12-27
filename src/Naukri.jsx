@@ -105,6 +105,7 @@ export default function Naukri({ mode }) {
               <li>Download the ZIP and extract it.</li>
               <li>Open <code>chrome://extensions</code>, turn on Developer mode, press Load unpacked and pick the folder.</li>
               <li>Log in to Naukri, then refresh this page.</li>
+              <li>Already added it? Just refresh this page (F5).</li>
             </ol>
             <a className="btn nk-download" href="/naukri-auto-apply-extension.zip" download>Download extension (ZIP)</a>
             <p className="nk-muted">Naukri does not like automation and may restrict an account. Keep the daily limit low.</p>
