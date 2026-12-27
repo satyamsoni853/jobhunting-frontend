@@ -19,3 +19,8 @@
 .nk-badge.manual, .nk-badge.external { background: #fef3c7; color: #b45309; }
 .nk-why { font-size: 0.8rem; color: #b45309; }
 @media (max-width: 900px) { .nk-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.nk-list li.nk-qa { display: block; }
+.nk-qa p { font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+.nk-qa > div { display: flex; gap: 8px; flex-wrap: wrap; }
+.nk-qa input, .nk-qa select { flex: 1; min-width: 160px; padding: 7px 10px; }
+.nk-gap { margin-top: 16px; }

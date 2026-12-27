@@ -8,6 +8,37 @@ const send = (type) => window.postMessage({ src: 'jh-naukri', type }, window.loc
 // the Access Key (owner) or the visitor's Gmail session, as the rest of the site stores them
 const secretFor = (mode) => (localStorage.getItem(mode === 'user' ? 'um_token' : 'jobhunting_key') || '').trim();
 
+const BY = { you: 'your answer', saved: 'from your profile', AI: 'AI', auto: 'auto guess' };
+const tell = (type, data) => window.postMessage({ src: 'jh-naukri', type, ...data }, window.location.origin);
+
+// One question: what will be answered next time, editable
+function Answer({ question, saved = '', options = [], by }) {
+  const [draft, setDraft] = useState(null);
+  const value = draft ?? (saved || options[0] || '');
+  const save = () => {
+    if (!value.trim()) return;
+    tell('ANSWER', { question, value });
+    setDraft(null);
+  };
+  return (
+    <li className="nk-qa">
+      <p>{question}</p>
+      <div>
+        {options.length ? (
+          <select value={value} onChange={(e) => setDraft(e.target.value)}>
+            {options.map((o) => <option key={o}>{o}</option>)}
+          </select>
+        ) : (
+          <input type="text" value={value} placeholder="Your answer" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+        )}
+        <button className="btn nk-btn" onClick={save} disabled={Boolean(by) && draft === null}>Save</button>
+        {by && <button className="btn btn-secondary nk-btn" onClick={() => tell('FORGET', { question })}>Delete</button>}
+      </div>
+      <span className="nk-muted">{by ? BY[by] || by : 'waiting for your answer'}</span>
+    </li>
+  );
+}
+
 export default function Naukri({ mode }) {
   const [ext, setExt] = useState(null);
   const [checked, setChecked] = useState(false);
@@ -129,6 +160,16 @@ export default function Naukri({ mode }) {
       </ul>
 
       <div className="card">
+        <h3>Questions and answers</h3>
+        <p className="nk-muted">What the extension answers when Naukri asks again. Check the auto guesses and correct any that are wrong.</p>
+        {!ext.answers?.length && !ext.pending?.length && <p className="nk-muted">No questions yet.</p>}
+        <ul className="nk-list">
+          {ext.pending?.map((p) => <Answer key={`p-${p.question}`} question={p.question} options={p.options} />)}
+          {ext.answers?.map((a) => <Answer key={a.q} question={a.q} saved={a.a} by={a.by} />)}
+        </ul>
+      </div>
+
+      <div className="card nk-gap">
         <h3>Recent jobs</h3>
         {ext.recent.length === 0 && <p className="nk-muted">Nothing yet.</p>}
         <ul className="nk-list">
