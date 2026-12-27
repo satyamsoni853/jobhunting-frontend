@@ -128,9 +128,9 @@ export default function Naukri({ mode }) {
       <div className="card">
         <div className="nk-head">
           <div>
-            <h3>{ext.running ? '🟢 Applying now' : '⚪ Not running'}</h3>
+            <h3>{ext.waiting ? '🟡 Waiting for the next search' : ext.running ? '🟢 Applying now' : '⚪ Not running'}</h3>
             <p className="nk-muted">
-              {ext.running ? ext.current || `${ext.queued} jobs in line` : ext.note || 'Extension connected'}
+              {ext.running && !ext.waiting ? ext.current || `${ext.queued} jobs in line` : ext.note || 'Extension connected'}
               {ext.name && <> · Naukri: <span className="nk-name">{ext.name}</span></>}
               {' '}· v{ext.version}
             </p>
