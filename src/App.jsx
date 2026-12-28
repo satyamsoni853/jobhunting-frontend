@@ -110,7 +110,8 @@ function personalizeText(text, lead) {
 
 // Dynamic API Base URL detection: Automatically uses local backend when testing on localhost, 
 // and seamlessly switches to the production Render URL when deployed!
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// trimmed: a space or slash pasted into the Vercel value breaks every request
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '') || 'http://localhost:5000';
 
 function UsageBar({ apiBaseUrl }) {
   const [s, setS] = useState(null);
