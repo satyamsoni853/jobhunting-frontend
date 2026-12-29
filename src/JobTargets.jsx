@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { toast } from './toastBus.js';
+import { isOutdated } from './extensions.js';
 
 // Multiselect of job categories. Each category carries 20 LinkedIn search queries,
 // the extension searches the queries of every selected category.
@@ -247,8 +248,9 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
   const agentFound = agent !== null;
   const agentRunning = Boolean(agent?.running);
   const agentStatus = agent?.status;
+  const agentOld = agentFound && isOutdated('linkedin', agent.extVersion); // an old extension is not started
   useEffect(() => {
-    if (!autoRun || !agentFound || agentRunning || !ready || selected.length === 0) return undefined;
+    if (!autoRun || !agentFound || agentOld || agentRunning || !ready || selected.length === 0) return undefined;
     if (agentStatus === 'blocked' || agentStatus === 'limit') return undefined; // a person has to look at LinkedIn first
     let last = 0;
     try { last = Number(localStorage.getItem(lastKey) || 0); } catch { /* ignore */ }
@@ -258,7 +260,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
       startAgent();
     }, wait);
     return () => clearTimeout(t);
-  }, [autoRun, agentFound, agentRunning, agentStatus, ready, selected.length, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [autoRun, agentFound, agentOld, agentRunning, agentStatus, ready, selected.length, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const agentCmd = (type) => window.postMessage({ src: 'jh-site', type }, window.location.origin);
 
@@ -474,7 +476,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
                 type="button"
                 className="btn hunt-start"
                 onClick={startAgent}
-                disabled={agent.running || selected.length === 0 || !ready}
+                disabled={agent.running || agentOld || selected.length === 0 || !ready}
               >
                 {agent.running ? 'Agent running...' : '▶ Start LinkedIn agent'}
               </button>
@@ -514,6 +516,7 @@ export default function JobTargets({ apiBaseUrl, mode = 'owner' }) {
             )}
             <div style={{ fontSize: '12px', marginTop: '8px', opacity: 0.85 }}>
               {!ready && (userMode ? 'Connect your Gmail and save your subject and mail text in the card above first. ' : 'Enter the Access Key in Step 2 first. ')}
+              {agentOld && 'Your extension is old: update it first (Guide page has the ZIP), then refresh. '}
               {selected.length === 0 && 'Choose at least one role above. '}
               {agent.running && agent.status === 'running' && `${(agent.active || []).filter(Boolean).length || 1} windows working, search ${agent.index}/${agent.total}${agent.role ? ` (${agent.role})` : ''} • `}
               {agent.status !== 'idle' && !agent.running && !agent.message && `Finished • `}

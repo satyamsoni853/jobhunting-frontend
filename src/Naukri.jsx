@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './naukri.css';
+import { isOutdated } from './extensions.js';
 
 // Talks to the "Naukri Auto Apply" or "Indeed Auto Apply" extension in this browser. The numbers never go to the server.
 const EVERY = 3 * 60 * 60 * 1000; // an automatic run at most every 3 hours
@@ -146,7 +147,7 @@ export default function Naukri({ mode, app = 'naukri' }) {
 
   // Starts by itself while the site is open, but never again after a login or robot-check stop
   useEffect(() => {
-    if (!ext || !auto || ext.running || started.current || ext.salary === null) return;
+    if (!ext || !auto || isOutdated(app, ext.version) || ext.running || started.current || ext.salary === null) return;
     if (/log ?in|robot|limit/i.test(ext.note) && ext.today > 0) return;
     if (/log ?in|robot/i.test(ext.note)) return;
     if (ext.today >= ext.limit) return;
@@ -154,7 +155,7 @@ export default function Naukri({ mode, app = 'naukri' }) {
     started.current = true;
     localStorage.setItem(lastKey, String(Date.now()));
     window.postMessage({ src: out, type: 'START' }, window.location.origin);
-  }, [ext, auto, out, lastKey]);
+  }, [ext, auto, app, out, lastKey]);
 
   const toggle = (on) => {
     setAuto(on);
@@ -186,6 +187,8 @@ export default function Naukri({ mode, app = 'naukri' }) {
     );
   }
 
+  const old = isOutdated(app, ext.version);
+
   const numbers = [
     [ext.today, `applied today (limit ${ext.limit})`],
     [ext.total.applied, 'applied in all'],
@@ -206,10 +209,11 @@ export default function Naukri({ mode, app = 'naukri' }) {
               {' '}· v{ext.version}
             </p>
           </div>
-          <button className={`btn nk-btn ${ext.running ? 'btn-secondary' : ''}`} onClick={ext.running ? () => tell('STOP') : start} disabled={!ext.running && ext.salary === null}>
+          <button className={`btn nk-btn ${ext.running ? 'btn-secondary' : ''}`} onClick={ext.running ? () => tell('STOP') : start} disabled={!ext.running && (old || ext.salary === null)}>
             {ext.running ? 'Stop' : 'Start now'}
           </button>
         </div>
+        {old && <p className="nk-warn">Your extension is old. <a href={zip} download>Download the new ZIP</a>, replace the old files, reload it at chrome://extensions and refresh this page.</p>}
         <label className="nk-toggle">
           <input type="checkbox" checked={auto} onChange={(e) => toggle(e.target.checked)} />
           Auto apply while this site is open (every 3 hours)

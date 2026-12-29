@@ -1,0 +1,10 @@
+.ext-back { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(20, 20, 20, 0.55); }
+.ext-box { width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; padding: 22px; border-radius: 14px; background: #fff; color: #1f1f1f; text-align: left; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+.ext-box h3 { margin: 0 0 14px; font-size: 18px; color: var(--primary); }
+.ext-box ul { list-style: none; margin: 0 0 14px; padding: 0; }
+.ext-box ul li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; }
+.ext-box ul b, .ext-box ul span { display: block; font-size: 14px; }
+.ext-box ul span { font-size: 12px; opacity: 0.7; }
+.ext-box ol { margin: 0 0 16px; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.ext-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ext-box a.btn { text-decoration: none; }
