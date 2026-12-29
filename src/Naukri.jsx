@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './naukri.css';
 import { isOutdated } from './extensions.js';
+import { toast } from './toastBus.js';
 
 // Talks to the "Naukri Auto Apply" or "Indeed Auto Apply" extension in this browser. The numbers never go to the server.
 const EVERY = 3 * 60 * 60 * 1000; // an automatic run at most every 3 hours
@@ -81,27 +82,69 @@ function Salary({ monthly, paidOnly, tell }) {
   );
 }
 
-function Details({ saved, tell }) {
-  const [draft, setDraft] = useState(null);
+// did the extension really keep what was typed? (it sends the PAN back masked)
+const kept = (typed, saved = {}) => Object.entries(typed).every(([k, v]) => {
+  const want = String(v || '').trim();
+  const have = saved[k] || '';
+  return k === 'pan' && want ? have.slice(-4) === want.slice(-4) : have === want;
+});
+
+// what is typed but not saved yet survives a page refresh (never the PAN)
+const readDraft = (key) => {
+  try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
+};
+
+function Details({ saved, tell, app, name }) {
+  const draftKey = `jh_${app}_details_draft`;
+  const [draft, setDraft] = useState(() => readDraft(draftKey));
+  const [sent, setSent] = useState(null); // waiting for the extension to confirm
   const values = draft ?? saved ?? {};
+  const edit = (key, value) => {
+    const next = { ...values, [key]: value };
+    setDraft(next);
+    setSent(null);
+    setDone(false);
+    sessionStorage.setItem(draftKey, JSON.stringify({ ...next, pan: saved?.pan || '' }));
+  };
   const save = (e) => {
     e.preventDefault();
     tell('DETAILS', { details: values });
-    setDraft(null);
+    setSent(values);
   };
+
+  // the typed values are let go only after the extension sends the same values back
+  const [done, setDone] = useState(false);
+  if (sent && kept(sent, saved)) {
+    setSent(null);
+    setDraft(null);
+    setDone(true);
+  }
+  useEffect(() => {
+    if (done) sessionStorage.removeItem(draftKey);
+  }, [done, draftKey]);
+  useEffect(() => {
+    if (!sent) return undefined;
+    const t = setTimeout(() => {
+      setSent(null);
+      toast('err', 'Details were not saved. Refresh this page (F5) and press Save again.');
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [sent]);
+
   return (
     <form className="card nk-gap" onSubmit={save}>
       <h3>Basic details</h3>
-      <p className="nk-muted">Used when a job asks for them. Kept only in your browser. Empty fields are never filled.</p>
+      <p className="nk-muted">Used when a job asks for them. Kept only in your browser, in the {name} extension. Empty fields are never filled.</p>
       <p className="nk-warn">A PAN or date of birth saved here goes to whoever posted the job, fake posts included. Leave them empty if unsure.</p>
       <div className="nk-fields">
         {FIELDS.map(([key, label, type = 'text']) => (
           <label key={key}>{label}
-            <input type={type} value={values[key] || ''} autoComplete="off" onChange={(e) => setDraft({ ...values, [key]: e.target.value })} />
+            <input type={type} value={values[key] || ''} maxLength={299} autoComplete="off" onChange={(e) => edit(key, e.target.value)} />
           </label>
         ))}
       </div>
-      <button className="btn nk-btn" type="submit" disabled={draft === null}>Save details</button>
+      <button className="btn nk-btn" type="submit" disabled={draft === null || sent !== null}>{sent ? 'Saving…' : 'Save details'}</button>
+      {done && <p className="nk-muted">✓ Saved in the {name} extension.</p>}
     </form>
   );
 }
@@ -110,7 +153,14 @@ export default function Naukri({ mode, app = 'naukri' }) {
   const { name, out, back, zip, auto: autoByDefault } = APPS[app];
   const autoKey = `jh_${app}_auto`;
   const lastKey = `jh_${app}_last`;
-  const tell = (type, data) => window.postMessage({ src: out, type, ...data }, window.location.origin);
+  const replied = useRef(0); // when the extension last answered
+  const tell = (type, data) => {
+    const asked = Date.now();
+    window.postMessage({ src: out, type, ...data }, window.location.origin);
+    setTimeout(() => {
+      if (replied.current < asked) toast('err', `The ${name} extension did not answer. Refresh this page (F5) and try again.`);
+    }, 4000);
+  };
   const [ext, setExt] = useState(null);
   const [checked, setChecked] = useState(false);
   const [auto, setAuto] = useState(() => (localStorage.getItem(autoKey) ?? (autoByDefault ? 'on' : 'off')) === 'on');
@@ -118,7 +168,10 @@ export default function Naukri({ mode, app = 'naukri' }) {
 
   useEffect(() => {
     const onMessage = (e) => {
-      if (e.source === window && e.origin === window.location.origin && e.data?.src === back) setExt(e.data.state);
+      if (e.source === window && e.origin === window.location.origin && e.data?.src === back) {
+        replied.current = Date.now();
+        setExt(e.data.state);
+      }
     };
     const send = (type) => window.postMessage({ src: out, type }, window.location.origin);
     window.addEventListener('message', onMessage);
@@ -252,7 +305,7 @@ export default function Naukri({ mode, app = 'naukri' }) {
         </ul>
       </div>
 
-      {ext.details && <Details saved={ext.details} tell={tell} />}
+      {ext.details && <Details saved={ext.details} tell={tell} app={app} name={name} />}
 
       <div className="card nk-gap">
         <h3>Skipped jobs ({ext.skippedJobs?.length || 0})</h3>
