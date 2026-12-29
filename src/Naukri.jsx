@@ -89,6 +89,10 @@ const kept = (typed, saved = {}) => Object.entries(typed).every(([k, v]) => {
   return k === 'pan' && want ? have.slice(-4) === want.slice(-4) : have === want;
 });
 
+// The Naukri details are the ones Indeed uses too. The PAN reaches this page masked, so it cannot be compared or copied from here.
+const sameDetails = (a = {}, b = {}) => FIELDS.every(([k]) => k === 'pan' || (a[k] || '') === (b[k] || ''));
+const hasDetails = (d) => Boolean(d) && Object.values(d).some(Boolean);
+
 // what is typed but not saved yet survives a page refresh (never the PAN)
 const readDraft = (key) => {
   try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
@@ -109,6 +113,8 @@ function Details({ saved, tell, app, name }) {
   const save = (e) => {
     e.preventDefault();
     tell('DETAILS', { details: values });
+    // saved on the Naukri tab: the Indeed extension gets the same details
+    if (app === 'naukri') window.postMessage({ src: 'jh-indeed', type: 'DETAILS', details: values }, window.location.origin);
     setSent(values);
   };
 
@@ -165,6 +171,22 @@ export default function Naukri({ mode, app = 'naukri' }) {
   const [checked, setChecked] = useState(false);
   const [auto, setAuto] = useState(() => (localStorage.getItem(autoKey) ?? (autoByDefault ? 'on' : 'off')) === 'on');
   const started = useRef(false);
+
+  // on the Indeed tab: what the Naukri extension has saved (it wins over Indeed's own copy)
+  const [fromNaukri, setFromNaukri] = useState(null);
+  useEffect(() => {
+    if (app !== 'indeed') return undefined;
+    const onNaukri = (e) => {
+      if (e.source === window && e.origin === window.location.origin && e.data?.src === 'na-ext') setFromNaukri(e.data.state.details || null);
+    };
+    window.addEventListener('message', onNaukri);
+    return () => window.removeEventListener('message', onNaukri);
+  }, [app]);
+  const shared = hasDetails(fromNaukri);
+  const outOfStep = shared && Boolean(ext?.details) && !sameDetails(fromNaukri, ext.details);
+  useEffect(() => {
+    if (outOfStep) window.postMessage({ src: out, type: 'DETAILS', details: fromNaukri }, window.location.origin);
+  }, [outOfStep, fromNaukri, out]);
 
   useEffect(() => {
     const onMessage = (e) => {
@@ -305,7 +327,12 @@ export default function Naukri({ mode, app = 'naukri' }) {
         </ul>
       </div>
 
-      {ext.details && <Details saved={ext.details} tell={tell} app={app} name={name} />}
+      {ext.details && (shared ? (
+        <div className="card nk-gap">
+          <h3>Basic details</h3>
+          <p className="nk-muted">Indeed uses the details saved on the Naukri tab. Change them there. For the PAN, type it there once and press Save.</p>
+        </div>
+      ) : <Details saved={ext.details} tell={tell} app={app} name={name} />)}
 
       <div className="card nk-gap">
         <h3>Skipped jobs ({ext.skippedJobs?.length || 0})</h3>
